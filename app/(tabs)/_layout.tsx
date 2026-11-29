@@ -1,41 +1,81 @@
 // app/(tabs)/_layout.tsx
 // 4-tab bottom navigator: Chats | Agents | Explore | Settings
-// Pure navigation shell — no business logic.
+// Pure declarative navigation shell — zero business logic.
 
 import React from 'react';
 import { Tabs } from 'expo-router';
-import { Platform } from 'react-native';
+import { Ionicons } from '@expo/vector-icons';
+import { useTheme } from '../../src/providers/ThemeProvider';
+import { TAB_BAR_CONFIG } from '../../src/shared/constants/models.constants';
 
 export default function TabsLayout(): React.JSX.Element {
+  const { colors } = useTheme();
+
   return (
     <Tabs
       screenOptions={{
         headerShown: false,
         tabBarStyle: {
-          backgroundColor: '#0d0d0d',
-          borderTopColor: '#1a1a1a',
+          backgroundColor: colors.BACKGROUND,
+          borderTopColor: colors.BORDER_SUBTLE,
         },
-        tabBarActiveTintColor: '#00a590',
-        tabBarInactiveTintColor: '#555',
+        tabBarActiveTintColor: colors.PRIMARY,
+        tabBarInactiveTintColor: colors.TEXT_MUTED,
         tabBarLabelStyle: { fontSize: 11, fontWeight: '600' },
-        ...(Platform.OS === 'android' && { tabBarHideOnKeyboard: true }),
+        tabBarHideOnKeyboard: true,
       }}
     >
       <Tabs.Screen
         name="chats/index"
-        options={{ title: 'Chats', tabBarIcon: ({ color }) => null }}
+        options={{
+          title: TAB_BAR_CONFIG.CHATS_TITLE,
+          tabBarIcon: ({ focused, size }) => (
+            <Ionicons
+              name={focused ? 'chatbubbles' : 'chatbubbles-outline'}
+              size={size}
+              color={focused ? colors.PRIMARY : colors.TEXT_MUTED}
+            />
+          ),
+        }}
       />
       <Tabs.Screen
         name="agents/index"
-        options={{ title: 'Agents', tabBarIcon: ({ color }) => null }}
+        options={{
+          title: TAB_BAR_CONFIG.AGENTS_TITLE,
+          tabBarIcon: ({ focused, size }) => (
+            <Ionicons
+              name={focused ? 'sparkles' : 'sparkles-outline'}
+              size={size}
+              color={focused ? colors.PRIMARY : colors.TEXT_MUTED}
+            />
+          ),
+        }}
       />
       <Tabs.Screen
         name="explore/index"
-        options={{ title: 'Explore', tabBarIcon: ({ color }) => null }}
+        options={{
+          title: TAB_BAR_CONFIG.EXPLORE_TITLE,
+          tabBarIcon: ({ focused, size }) => (
+            <Ionicons
+              name={focused ? 'compass' : 'compass-outline'}
+              size={size}
+              color={focused ? colors.PRIMARY : colors.TEXT_MUTED}
+            />
+          ),
+        }}
       />
       <Tabs.Screen
         name="settings/index"
-        options={{ title: 'Settings', tabBarIcon: ({ color }) => null }}
+        options={{
+          title: TAB_BAR_CONFIG.SETTINGS_TITLE,
+          tabBarIcon: ({ focused, size }) => (
+            <Ionicons
+              name={focused ? 'settings' : 'settings-outline'}
+              size={size}
+              color={focused ? colors.PRIMARY : colors.TEXT_MUTED}
+            />
+          ),
+        }}
       />
     </Tabs>
   );

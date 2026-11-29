@@ -2,7 +2,7 @@
 // All production constants — zero magic numbers or inline literals anywhere else.
 
 export const API = {
-  BASE_URL: 'http://localhost:3000',
+  BASE_URL: 'https://agent-playground-backend-dev.bubbleindexone-dev.workers.dev',
   TIMEOUT_MS: 15_000,
 } as const;
 
@@ -63,6 +63,22 @@ export const BLOBBIE = {
   DEFAULT_SIZE: 48,
 } as const;
 
+export const LIVING_AVATAR = {
+  POINTS_COUNT: 96,
+  UNIT_SCALE_FACTOR: 0.40,
+  BREATH_SCALE_AMP: 0.024,
+  BREATH_BOB_AMP: 1.2,
+  BREATH_DURATION_IDLE_MS: 2200,
+  BREATH_DURATION_THINKING_MS: 1100,
+  GAZE_WANDER_MIN_MS: 1800,
+  GAZE_WANDER_MAX_MS: 4000,
+  BLINK_MIN_MS: 2400,
+  BLINK_MAX_MS: 5200,
+  BLINK_CLOSE_MS: 85,
+  BLINK_OPEN_MS: 140,
+  SHADOW_OPACITY: 0.15,
+} as const;
+
 export const MODEL_PROVIDERS = ['google', 'openai', 'anthropic', 'deepseek'] as const;
 
 export const CREDENTIAL_PROVIDERS = ['anthropic', 'openai', 'google'] as const;
@@ -108,9 +124,54 @@ export const HAPTIC_EVENTS = {
   ERROR: 'error',
 } as const;
 
-export const AVATAR_FALLBACK_COLOR = '#00a590' as const;
+export const AVATAR_FALLBACK_COLOR = '#5b5fe8' as const;
 
 export const CHAT_SCROLL = {
   SCROLL_UP_THRESHOLD_PX: 100,
   ESTIMATED_MESSAGE_HEIGHT: 72,
+} as const;
+
+export const CHAT_UX = {
+  DRAFT_CHAT_ID: 'new',
+  DRAFT_GREETING: 'Hi there!',
+  DRAFT_SUBTITLE: 'Ask anything or pick a quick starter below.',
+  DRAFT_STARTERS: [
+    'Summarize a complex topic clearly',
+    'Draft a step-by-step execution plan',
+    'Review & improve my code or writing',
+    'Brainstorm 5 creative approaches',
+  ] as const,
+  STATUS_ROTATION_MS: 1800,
+  THINKING_MESSAGES: [
+    'Thinking...',
+    'Reading your prompt...',
+    'Analyzing context...',
+    'Connecting to agent...',
+    'Drafting response...',
+    'Working on it...',
+  ] as const,
+  SEND_ERROR_HEADING: 'Failed to send',
+  STREAM_ERROR_HEADING: 'Response failed',
+  NO_BACKEND_HINT:
+    'Unable to reach the API server. Verify your backend is running and reachable from this device.',
+} as const;
+
+export const MODAL_UX = {
+  BACKDROP_OPACITY: 1,
+  BLUR_INTENSITY_LIGHT: 28,
+  BLUR_INTENSITY_DARK: 36,
+  GLASS_BLUR_LIGHT: 24,
+  GLASS_BLUR_DARK: 30,
+  VAULT_SECURITY_NOTE:
+    'Credentials are encrypted server-side in your private vault and never stored in plaintext on this device.',
+  POSTGRES_HELP_TITLE: 'PostgreSQL Setup',
+  POSTGRES_HELP_BODY:
+    'Paste a connection URL (postgresql://user:pass@host:5432/db?sslmode=require) or enter your database host, port, and credentials below.',
+  POSTGRES_DEFAULT_PORT: 5432,
+  SLACK_HELP_TITLE: 'Slack Bot Integration',
+  SLACK_HELP_BODY:
+    'Use a Slack Bot User OAuth Token (starts with xoxb-) with channels:read and chat:write scopes enabled.',
+  API_KEY_HELP_TITLE: 'Bring Your Own Key',
+  API_KEY_HELP_BODY:
+    'Your key is verified directly with the provider before saving and used only when chatting with agents on that provider.',
 } as const;

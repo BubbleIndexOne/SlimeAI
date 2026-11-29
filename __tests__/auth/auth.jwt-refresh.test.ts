@@ -21,7 +21,7 @@ describe('HttpClient — single-flight 401 refresh', () => {
 
   beforeEach(() => {
     fetchMock = jest.fn();
-    global.fetch = fetchMock;
+    globalThis.fetch = fetchMock;
     client = new HttpClient('http://localhost:3000');
     jest.clearAllMocks();
   });
@@ -68,8 +68,8 @@ describe('HttpClient — single-flight 401 refresh', () => {
       .mockImplementationOnce(success);
 
     await Promise.all([client.get('/a'), client.get('/b')]);
-    const refreshCalls = fetchMock.mock.calls.filter(([url]) =>
-      (url as string).includes('/auth/refresh'),
+    const refreshCalls = fetchMock.mock.calls.filter(([url]: [string]) =>
+      String(url).includes('/auth/refresh'),
     );
     expect(refreshCalls.length).toBe(1);
   });

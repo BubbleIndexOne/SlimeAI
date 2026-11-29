@@ -1,6 +1,5 @@
-// app/(auth)/_layout.tsx
-// Auth stack layout — pure navigation shell, no logic.
-
+// Fix auth layout import order (React must be imported)
+import React from 'react';
 import { Stack } from 'expo-router';
 
 export default function AuthLayout(): React.JSX.Element {
@@ -11,5 +10,3 @@ export default function AuthLayout(): React.JSX.Element {
     </Stack>
   );
 }
-
-import React from 'react';

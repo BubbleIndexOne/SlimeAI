@@ -1,31 +1,30 @@
 // app/index.tsx
-// Root redirect — sends authenticated users to Chats tab, unauthenticated to Login.
+// Pure declarative root loading view — redirect logic lives in useRootRedirectPresenter.
 
-import React, { useEffect } from 'react';
+import React from 'react';
 import { View, ActivityIndicator, StyleSheet } from 'react-native';
-import { useRouter } from 'expo-router';
-import { useAuthContext } from '../src/providers/AuthProvider';
+import { useRootRedirectPresenter } from '../src/features/auth/presenters/useRootRedirectPresenter';
+import { useTheme, useThemedStyles } from '../src/providers/ThemeProvider';
+import type { ThemePalette } from '../src/shared/constants/theme.constants';
 
 export default function RootIndex(): React.JSX.Element {
-  const router = useRouter();
-  const { isAuthenticated, isLoading } = useAuthContext();
-
-  useEffect(() => {
-    if (isLoading) return;
-    if (isAuthenticated) {
-      router.replace('/(tabs)/chats');
-    } else {
-      router.replace('/(auth)/login');
-    }
-  }, [isAuthenticated, isLoading, router]);
+  useRootRedirectPresenter();
+  const { colors } = useTheme();
+  const styles = useThemedStyles(createStyles);
 
   return (
     <View style={styles.container}>
-      <ActivityIndicator size="large" color="#00a590" />
+      <ActivityIndicator size="large" color={colors.PRIMARY} />
     </View>
   );
 }
 
-const styles = StyleSheet.create({
-  container: { flex: 1, justifyContent: 'center', alignItems: 'center', backgroundColor: '#0d0d0d' },
-});
+const createStyles = (colors: ThemePalette) =>
+  StyleSheet.create({
+    container: {
+      flex: 1,
+      justifyContent: 'center',
+      alignItems: 'center',
+      backgroundColor: colors.BACKGROUND,
+    },
+  });

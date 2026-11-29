@@ -116,6 +116,31 @@ export class HttpClient {
   delete<T>(path: string, body?: unknown, opts?: RequestOptions): Promise<T> {
     return this.request<T>(path, { ...opts, method: 'DELETE', body });
   }
+
+  async authorizedRawFetch(
+    url: string,
+    init: RequestInit,
+    fetchImpl: (input: string, init: RequestInit) => Promise<Response> = fetch,
+  ): Promise<Response> {
+    const token = await tokenStorageService.getAccessToken();
+    const headers: Record<string, string> = {
+      ...(init.headers as Record<string, string>),
+      ...(token ? { Authorization: `Bearer ${token}` } : {}),
+    };
+
+    let response = await fetchImpl(url, { ...init, headers });
+
+    if (response.status === 401) {
+      const refreshed = await this.refreshTokens();
+      if (refreshed) {
+        const newToken = await tokenStorageService.getAccessToken();
+        if (newToken) headers['Authorization'] = `Bearer ${newToken}`;
+        response = await fetchImpl(url, { ...init, headers });
+      }
+    }
+
+    return response;
+  }
 }
 
 export const httpClient = new HttpClient(API.BASE_URL);
