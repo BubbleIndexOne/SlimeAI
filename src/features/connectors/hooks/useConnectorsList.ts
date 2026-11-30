@@ -8,15 +8,15 @@ import { ConnectorsListResponseSchema } from '../schemas/connectors.schemas';
 import type { ConnectorItem, PostgresCredentials, SlackCredentials } from '../schemas/connectors.schemas';
 
 export function useConnectorsList() {
-  const { data, isLoading, isError } = useQuery({
+  const { data, isLoading, isError, refetch } = useQuery({
     queryKey: QUERY_KEYS.CONNECTORS_LIST,
     queryFn: async () => {
       const raw = await connectorsApi.listConnectors();
       return ConnectorsListResponseSchema.parse(raw);
     },
-    staleTime: 1000 * 60,
+    staleTime: 1000 * 30,
   });
-  return { connectors: data?.connectors ?? [], isLoading, isError };
+  return { connectors: data?.connectors ?? [], isLoading, isError, refetch };
 }
 
 export function useUpsertConnectorMutation() {
@@ -30,7 +30,7 @@ export function useUpsertConnectorMutation() {
       verify?: boolean;
     }) => connectorsApi.upsertCredentials(type, credentials, verify),
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: QUERY_KEYS.CONNECTORS_LIST });
+      queryClient.invalidateQueries({ queryKey: QUERY_KEYS.CONNECTORS_LIST, refetchType: 'all' });
     },
   });
 }
@@ -40,7 +40,7 @@ export function useDeleteConnectorMutation() {
   return useMutation({
     mutationFn: (type: 'postgres' | 'slack') => connectorsApi.deleteCredentials(type),
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: QUERY_KEYS.CONNECTORS_LIST });
+      queryClient.invalidateQueries({ queryKey: QUERY_KEYS.CONNECTORS_LIST, refetchType: 'all' });
     },
   });
 }

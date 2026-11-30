@@ -148,6 +148,7 @@ export function useChatScreenPresenter() {
         if (!activeChatId) throw new Error('Chat creation did not return an ID.');
         setResolvedChatId(activeChatId);
         queryClient.setQueryData(QUERY_KEYS.CHAT_DETAIL(activeChatId), buildEmptyChatDetail(activeChatId, resolvedAgentId, initialTitle));
+        queryClient.invalidateQueries({ queryKey: QUERY_KEYS.CHATS_LIST, refetchType: 'all' });
         router.setParams({ chatId: activeChatId });
       }
       await addMessagesMutation.mutateAsync([{ role: 'user', content: trimmed, targetChatId: activeChatId }]);

@@ -47,8 +47,11 @@ export function useUpdateProfileMutation() {
 
   return useMutation({
     mutationFn: (body: UpdateProfile) => authApi.updateProfile(body),
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: QUERY_KEYS.PROFILE });
+    onSuccess: (updatedProfile) => {
+      if (updatedProfile) {
+        queryClient.setQueryData(QUERY_KEYS.PROFILE, updatedProfile);
+      }
+      queryClient.invalidateQueries({ queryKey: QUERY_KEYS.PROFILE, refetchType: 'all' });
     },
   });
 }

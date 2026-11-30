@@ -20,9 +20,9 @@ export function useInstallMarketplaceAgentMutation() {
       return MarketplaceAgentInstallResponseSchema.parse(raw);
     },
     onSuccess: (_, id) => {
-      queryClient.invalidateQueries({ queryKey: QUERY_KEYS.AGENTS_LIST });
-      queryClient.invalidateQueries({ queryKey: QUERY_KEYS.MARKETPLACE_AGENTS });
-      queryClient.invalidateQueries({ queryKey: QUERY_KEYS.MARKETPLACE_AGENT_DETAIL(id) });
+      queryClient.invalidateQueries({ queryKey: QUERY_KEYS.AGENTS_LIST, refetchType: 'all' });
+      queryClient.invalidateQueries({ queryKey: QUERY_KEYS.MARKETPLACE_AGENTS, refetchType: 'all' });
+      queryClient.invalidateQueries({ queryKey: QUERY_KEYS.MARKETPLACE_AGENT_DETAIL(id), refetchType: 'all' });
     },
   });
 }
@@ -32,7 +32,7 @@ export function usePublishAgentMutation() {
   return useMutation({
     mutationFn: (body: PublishAgentInput) => marketplaceApi.publishAgent(body),
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: QUERY_KEYS.MARKETPLACE_AGENTS });
+      queryClient.invalidateQueries({ queryKey: QUERY_KEYS.MARKETPLACE_AGENTS, refetchType: 'all' });
     },
   });
 }

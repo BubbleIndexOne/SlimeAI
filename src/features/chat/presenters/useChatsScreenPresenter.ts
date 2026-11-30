@@ -9,6 +9,7 @@ import { useChatsList, useDeleteChatMutation } from '../hooks/useChatsList';
 import { useAgentsList } from '../../agents/hooks/useAgentsList';
 import type { ChatSessionSummary } from '../schemas/chats.schemas';
 import type { AgentResponse } from '../../agents/schemas/agents.schemas';
+import { useRefreshOnFocus } from '../../../shared/hooks/useRefreshOnFocus';
 import { triggerLightHaptic, triggerMediumHaptic } from '../../../shared/utils/haptics.utils';
 
 export interface EnrichedChatSession extends ChatSessionSummary {
@@ -22,6 +23,8 @@ export function useChatsScreenPresenter() {
   const { chats, isLoading, isError, refetch } = useChatsList();
   const { agents } = useAgentsList();
   const deleteChatMutation = useDeleteChatMutation();
+
+  useRefreshOnFocus(refetch);
 
   const agentMap = useMemo(() => {
     const map = new Map<string, AgentResponse>();

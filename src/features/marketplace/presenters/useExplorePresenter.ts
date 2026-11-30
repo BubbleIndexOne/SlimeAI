@@ -12,6 +12,7 @@ import type {
   MarketplaceAgentSummary,
   MarketplaceAgentInstallResponse,
 } from '../schemas/marketplace.schemas';
+import { useRefreshOnFocus } from '../../../shared/hooks/useRefreshOnFocus';
 import { MARKETPLACE_SORT_OPTIONS, CHAT_UX } from '../../../shared/constants/constants';
 import { ApiError } from '../../../shared/domain/ApiError';
 import { triggerLightHaptic, triggerMediumHaptic, triggerSuccessHaptic, triggerErrorHaptic } from '../../../shared/utils/haptics.utils';
@@ -42,6 +43,8 @@ export function useExplorePresenter() {
     category: selectedCategory === 'All' ? undefined : selectedCategory,
     sort: sortBy,
   });
+
+  useRefreshOnFocus(refetch);
 
   const installMutation = useInstallMarketplaceAgentMutation();
 

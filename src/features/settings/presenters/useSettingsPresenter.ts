@@ -16,13 +16,21 @@ import type { ConnectorItem } from '../../connectors/schemas/connectors.schemas'
 import { USER_THEMES } from '../../../shared/constants/constants';
 import { getUserDisplayName } from '../../../shared/utils/string.utils';
 import { triggerLightHaptic } from '../../../shared/utils/haptics.utils';
+import { useRefreshOnFocus } from '../../../shared/hooks/useRefreshOnFocus';
 
 export function useSettingsPresenter() {
   const router = useRouter();
   const { user } = useAuthContext();
   const { themePreference, setThemePreference } = useTheme();
-  const { credentials } = useCredentialsList();
-  const { connectors } = useConnectorsList();
+  const { credentials, refetch: refetchCredentials } = useCredentialsList();
+  const { connectors, refetch: refetchConnectors } = useConnectorsList();
+
+  useRefreshOnFocus(
+    useCallback(() => {
+      refetchCredentials();
+      refetchConnectors();
+    }, [refetchCredentials, refetchConnectors]),
+  );
 
   const apiKeySheetRef = useRef<BottomSheetModal>(null);
   const connectorSheetRef = useRef<BottomSheetModal>(null);

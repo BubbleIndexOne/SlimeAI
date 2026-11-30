@@ -70,7 +70,7 @@ export function useNewChatModalPresenter() {
           QUERY_KEYS.CHAT_DETAIL(newChatId),
           buildEmptyChatDetail(newChatId, agent.id, DEFAULT_NEW_CHAT_TITLE),
         );
-        await queryClient.invalidateQueries({ queryKey: QUERY_KEYS.CHATS_LIST });
+        await queryClient.invalidateQueries({ queryKey: QUERY_KEYS.CHATS_LIST, refetchType: 'all' });
         triggerSuccessHaptic();
         router.replace({
           pathname: '/chat/[chatId]',

@@ -34,9 +34,19 @@ export function useRenameChatMutation() {
   return useMutation({
     mutationFn: ({ id, title }: { id: string; title: string }) =>
       chatsApi.updateChat(id, { title }),
-    onSuccess: (_, { id }) => {
-      queryClient.invalidateQueries({ queryKey: QUERY_KEYS.CHATS_LIST });
-      queryClient.invalidateQueries({ queryKey: QUERY_KEYS.CHAT_DETAIL(id) });
+    onSuccess: (_, { id, title }) => {
+      queryClient.setQueriesData<{ chats: Array<{ id: string; title: string }>; total: number }>(
+        { queryKey: QUERY_KEYS.CHATS_LIST },
+        (old) => {
+          if (!old) return old;
+          return {
+            ...old,
+            chats: old.chats.map((c) => (c.id === id ? { ...c, title } : c)),
+          };
+        },
+      );
+      queryClient.invalidateQueries({ queryKey: QUERY_KEYS.CHATS_LIST, refetchType: 'all' });
+      queryClient.invalidateQueries({ queryKey: QUERY_KEYS.CHAT_DETAIL(id), refetchType: 'all' });
     },
   });
 }

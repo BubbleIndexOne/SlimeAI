@@ -8,6 +8,7 @@ import type { BottomSheetModal } from '@gorhom/bottom-sheet';
 import { useAgentsList } from '../hooks/useAgentsList';
 import { useCreateAgentMutation, useDeleteAgentMutation } from '../hooks/useAgentMutations';
 import type { AgentResponse } from '../schemas/agents.schemas';
+import { useRefreshOnFocus } from '../../../shared/hooks/useRefreshOnFocus';
 import { CHAT_UX } from '../../../shared/constants/constants';
 import { triggerLightHaptic, triggerMediumHaptic, triggerSuccessHaptic } from '../../../shared/utils/haptics.utils';
 
@@ -21,6 +22,8 @@ export function useAgentsScreenPresenter() {
   const { agents, isLoading, isError, refetch } = useAgentsList({
     search: searchQuery.trim() || undefined,
   });
+
+  useRefreshOnFocus(refetch);
 
   const createAgentMutation = useCreateAgentMutation();
   const deleteAgentMutation = useDeleteAgentMutation();

@@ -8,15 +8,15 @@ import { CredentialsListResponseSchema } from '../schemas/credentials.schemas';
 import type { CredentialProvider, ModelCredentialItem, SaveModelCredential } from '../schemas/credentials.schemas';
 
 export function useCredentialsList() {
-  const { data, isLoading, isError } = useQuery({
+  const { data, isLoading, isError, refetch } = useQuery({
     queryKey: QUERY_KEYS.CREDENTIALS_LIST,
     queryFn: async () => {
       const raw = await credentialsApi.listCredentials();
       return CredentialsListResponseSchema.parse(raw);
     },
-    staleTime: 1000 * 60,
+    staleTime: 1000 * 30,
   });
-  return { credentials: data?.credentials ?? [], isLoading, isError };
+  return { credentials: data?.credentials ?? [], isLoading, isError, refetch };
 }
 
 export function useSaveCredentialMutation() {
@@ -27,7 +27,7 @@ export function useSaveCredentialMutation() {
     }: { provider: CredentialProvider; body: SaveModelCredential; verify?: boolean }) =>
       credentialsApi.saveCredential(provider, body, verify),
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: QUERY_KEYS.CREDENTIALS_LIST });
+      queryClient.invalidateQueries({ queryKey: QUERY_KEYS.CREDENTIALS_LIST, refetchType: 'all' });
     },
   });
 }
@@ -37,7 +37,7 @@ export function useDeleteCredentialMutation() {
   return useMutation({
     mutationFn: (provider: CredentialProvider) => credentialsApi.deleteCredential(provider),
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: QUERY_KEYS.CREDENTIALS_LIST });
+      queryClient.invalidateQueries({ queryKey: QUERY_KEYS.CREDENTIALS_LIST, refetchType: 'all' });
     },
   });
 }

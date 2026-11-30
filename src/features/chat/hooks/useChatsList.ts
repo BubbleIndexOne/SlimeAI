@@ -41,21 +41,21 @@ export function useDeleteChatMutation() {
     onMutate: async (id) => {
       await queryClient.cancelQueries({ queryKey: QUERY_KEYS.CHATS_LIST });
       const previous = queryClient.getQueryData(QUERY_KEYS.CHATS_LIST);
-      queryClient.setQueryData<{ chats: ChatSessionSummary[]; total: number; success: boolean }>(
-        QUERY_KEYS.CHATS_LIST,
+      queryClient.setQueriesData<{ chats: ChatSessionSummary[]; total: number; success: boolean }>(
+        { queryKey: QUERY_KEYS.CHATS_LIST },
         (old) => old
-          ? { ...old, chats: old.chats.filter((c) => c.id !== id), total: old.total - 1 }
+          ? { ...old, chats: old.chats.filter((c) => c.id !== id), total: Math.max(0, old.total - 1) }
           : old,
       );
       return { previous };
     },
     onError: (_, __, ctx) => {
       if (ctx?.previous) {
-        queryClient.setQueryData(QUERY_KEYS.CHATS_LIST, ctx.previous);
+        queryClient.setQueriesData({ queryKey: QUERY_KEYS.CHATS_LIST }, ctx.previous);
       }
     },
     onSettled: () => {
-      queryClient.invalidateQueries({ queryKey: QUERY_KEYS.CHATS_LIST });
+      queryClient.invalidateQueries({ queryKey: QUERY_KEYS.CHATS_LIST, refetchType: 'all' });
     },
   });
 }
