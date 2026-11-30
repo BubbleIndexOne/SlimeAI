@@ -22,6 +22,18 @@
 
 ---
 
+## 🌐 The Agent Playground Ecosystem
+
+PebbleAI is the mobile client within the **Agent Playground** distributed architecture:
+
+| Component | Repository | Role |
+| :--- | :--- | :--- |
+| **Agent-Playground-api** | [`BubbleIndexOne/Agent-Playground-api`](https://github.com/BubbleIndexOne/Agent-Playground-api) | Unified Cloudflare Workers backend, Postgres models, AES-256 vault, SSE streaming & tool execution runtime. |
+| **AI-Playground** | [`BubbleIndexOne/AI-Playground`](https://github.com/BubbleIndexOne/AI-Playground) | Modern web client for agent creation, sandbox tool evaluation, marketplace discovery, and streaming chat. |
+| **PebbleAI** *(this repo)* | [`BubbleIndexOne/PebbleAI`](https://github.com/BubbleIndexOne/PebbleAI) | Cross-platform mobile companion app (Expo / React Native) for managing agents, BYOK keys, and conversations on the go. |
+
+---
+
 ## ✨ Key Features
 
 - 🤖 **Agent Command Center**: Deploy, configure, and monitor autonomous AI agents with customized personas, prompts, and capabilities.
