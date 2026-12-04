@@ -1,17 +1,17 @@
 {
   "expo": {
-    "name": "AgentApp",
-    "slug": "AgentApp",
+    "name": "SlimeAI",
+    "slug": "SlimeAI",
     "version": "1.0.0",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "automatic",
-    "scheme": "agentapp",
+    "scheme": "slimeai",
     "ios": {
       "supportsTablet": false
     },
     "android": {
-      "package": "com.agentapp.consumer",
+      "package": "com.slimeai.consumer",
       "adaptiveIcon": {
         "backgroundColor": "#0d0d0d",
         "foregroundImage": "./assets/android-icon-foreground.png",

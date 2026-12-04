@@ -1,8 +1,8 @@
-# PebbleAI (AgentApp)
+# SlimeAI
 
 <div align="center">
 
-![PebbleAI Logo](assets/icon.png)
+![SlimeAI Logo](assets/icon.png)
 
 **A high-performance, cross-platform mobile application for orchestrating and managing autonomous AI agents.**
 
@@ -18,19 +18,19 @@
 
 ## 📖 Overview
 
-**PebbleAI** is a mobile platform built on React Native and Expo SDK 58 designed to give users a personal command center for autonomous AI agents. Whether conducting deep research, executing automated workflows, or communicating with specialized multi-agent teams, PebbleAI manages credentials, connectors, streaming chats, and agent life cycles.
+**SlimeAI** is a mobile platform built on React Native and Expo SDK 58 designed to give users a personal command center for autonomous AI agents. Whether conducting deep research, executing automated workflows, or communicating with specialized multi-agent teams, SlimeAI manages credentials, connectors, streaming chats, and agent life cycles.
 
 ---
 
 ## 🌐 The Agent Playground Ecosystem
 
-PebbleAI is the mobile client within the **Agent Playground** distributed architecture:
+SlimeAI is the mobile client within the **Agent Playground** distributed architecture:
 
 | Component | Repository | Role |
 | :--- | :--- | :--- |
 | **Agent-Playground-api** | [`BubbleIndexOne/Agent-Playground-api`](https://github.com/BubbleIndexOne/Agent-Playground-api) | Unified Cloudflare Workers backend, Postgres models, AES-256 vault, SSE streaming & tool execution runtime. |
 | **AI-Playground** | [`BubbleIndexOne/AI-Playground`](https://github.com/BubbleIndexOne/AI-Playground) | Modern web client for agent creation, sandbox tool evaluation, marketplace discovery, and streaming chat. |
-| **PebbleAI** *(this repo)* | [`BubbleIndexOne/PebbleAI`](https://github.com/BubbleIndexOne/PebbleAI) | Cross-platform mobile companion app (Expo / React Native) for managing agents, BYOK keys, and conversations on the go. |
+| **SlimeAI** *(this repo)* | [`BubbleIndexOne/SlimeAI`](https://github.com/BubbleIndexOne/SlimeAI) | Cross-platform mobile companion app (Expo / React Native) for managing agents, BYOK keys, and conversations on the go. |
 
 ---
 
@@ -48,7 +48,7 @@ PebbleAI is the mobile client within the **Agent Playground** distributed archit
 
 ## 🏛️ Architecture & Golden Rules
 
-PebbleAI adheres strictly to the architectural principles codified in [`AGENT_RULES.md`](./AGENT_RULES.md):
+SlimeAI adheres strictly to the architectural principles codified in [`AGENT_RULES.md`](./AGENT_RULES.md):
 
 1. **Zero Logic in Presentation Files (`.tsx`)**: Presentation components only render layout and dispatch to presenter hooks.
 2. **Headless Companion Presenters (`use<Component>Presenter.ts`)**: State, side effects, mutations, and business rules reside in dedicated presenters.
@@ -61,7 +61,7 @@ PebbleAI adheres strictly to the architectural principles codified in [`AGENT_RU
 ## 📁 Project Structure
 
 ```text
-AgentApp/
+SlimeAI/
 ├── app/                       # Expo Router file-based routes
 │   ├── (auth)/                # Authentication routes (login, signup)
 │   ├── (tabs)/                # Main bottom tab navigators
@@ -103,8 +103,8 @@ AgentApp/
 
 1. Clone the repository:
    ```bash
-   git clone https://github.com/BubbleIndexOne/PebbleAI.git
-   cd PebbleAI
+   git clone https://github.com/BubbleIndexOne/SlimeAI.git
+   cd SlimeAI
    ```
 
 2. Install dependencies:
