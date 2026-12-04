@@ -27,7 +27,7 @@ export default function LoginScreen(): React.JSX.Element {
   return (
     <View style={styles.container}>
       <Text style={styles.title}>Welcome back</Text>
-      <Text style={styles.subtitle}>Sign in to your account</Text>
+      <Text style={styles.subtitle}>Sign in to SlimeAI</Text>
 
       {errorMessage ? <Text style={styles.error}>{errorMessage}</Text> : null}
 

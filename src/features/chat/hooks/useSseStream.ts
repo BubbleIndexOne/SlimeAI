@@ -1,5 +1,5 @@
 // src/features/chat/hooks/useSseStream.ts
-// React hook wrapping StreamSessionController for throttled SSE streaming and abort.
+// React hook wrapping StreamSessionController for proxy or direct SSE streaming and abort.
 
 import { useRef, useState, useCallback, useEffect } from 'react';
 import { fetch as expoFetch } from 'expo/fetch';
@@ -10,11 +10,14 @@ import { ApiError } from '../../../shared/domain/ApiError';
 import type { LlmProxyProvider } from '../utils/sseParser.utils';
 
 export interface StartStreamParams {
-  path: string;
+  path?: string;
+  directUrl?: string;
+  directHeaders?: Record<string, string>;
   body: Record<string, unknown>;
   provider: LlmProxyProvider;
   onFinish: (finalText: string) => Promise<void> | void;
   onMissingKey: (provider: LlmProxyProvider) => void;
+  onRejectedKey?: (provider: LlmProxyProvider, reason: string) => void;
   onStreamError?: (error: Error, partialText: string) => void;
 }
 
@@ -42,21 +45,27 @@ export function useSseStream() {
 
   const startStream = useCallback(async ({
     path,
+    directUrl,
+    directHeaders,
     body,
     provider,
     onFinish,
     onMissingKey,
+    onRejectedKey,
     onStreamError,
   }: StartStreamParams) => {
     setIsStreaming(true);
     setStreamingText('');
     setStreamError(null);
 
-    const streamFetch: StreamFetchFn = (url, init) =>
-      httpClient.authorizedRawFetch(url, init, expoFetch as unknown as StreamFetchFn);
+    const isDirect = Boolean(directUrl);
+    const targetUrl = directUrl ?? `${API.BASE_URL}${path ?? ''}`;
+    const streamFetch: StreamFetchFn = isDirect
+      ? (expoFetch as unknown as StreamFetchFn)
+      : (url, init) => httpClient.authorizedRawFetch(url, init, expoFetch as unknown as StreamFetchFn);
 
     await controllerRef.current!.start(
-      `${API.BASE_URL}${path}`,
+      targetUrl,
       body,
       provider,
       streamFetch,
@@ -70,9 +79,15 @@ export function useSseStream() {
         onError: async (error, partialText) => {
           setIsStreaming(false);
           setStreamingText('');
-          if (error instanceof ApiError && error.isNotFound()) {
-            onMissingKey(provider);
-            return;
+          if (error instanceof ApiError) {
+            if (error.isNotFound() && !isDirect) {
+              onMissingKey(provider);
+              return;
+            }
+            if (error.isUpstreamAuthError() || (isDirect && (error.isUnauthorized() || error.isForbidden()))) {
+              onRejectedKey?.(provider, error.message);
+              return;
+            }
           }
           setStreamError(error.message);
           onStreamError?.(error, partialText);
@@ -81,6 +96,7 @@ export function useSseStream() {
           }
         },
       },
+      directHeaders,
     );
   }, []);
 

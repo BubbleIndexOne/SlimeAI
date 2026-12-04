@@ -10,6 +10,7 @@ import { useTheme } from '../../../providers/ThemeProvider';
 import { useLogoutMutation } from '../../auth/hooks/useAuthMutations';
 import { useUpdateSettingsMutation } from '../hooks/useUserSettings';
 import { useCredentialsList } from '../../credentials/hooks/useCredentialsList';
+import { useLocalCredentials } from '../../credentials/hooks/useLocalCredentials';
 import { useConnectorsList } from '../../connectors/hooks/useConnectorsList';
 import type { CredentialProvider, ModelCredentialItem } from '../../credentials/schemas/credentials.schemas';
 import type { ConnectorItem } from '../../connectors/schemas/connectors.schemas';
@@ -23,6 +24,7 @@ export function useSettingsPresenter() {
   const { user } = useAuthContext();
   const { themePreference, setThemePreference } = useTheme();
   const { credentials, refetch: refetchCredentials } = useCredentialsList();
+  const { getSessionPreview, hasSessionKey, getDeviceMeta, hasNeedsAttention } = useLocalCredentials();
   const { connectors, refetch: refetchConnectors } = useConnectorsList();
 
   useRefreshOnFocus(
@@ -126,11 +128,41 @@ export function useSettingsPresenter() {
     ]);
   }, [logoutMutation, router]);
 
+  const getProviderKeySummary = useCallback((provider: CredentialProvider) => {
+    const vaultCred = credentialsMap.get(provider);
+    const deviceMeta = getDeviceMeta(provider);
+    const sessionPreview = getSessionPreview(provider);
+    const rejected = hasNeedsAttention(provider);
+
+    if (rejected) {
+      return { subtitle: 'Key rejected — tap to update', isConfigured: false, isAlert: true };
+    }
+    if (hasSessionKey(provider)) {
+      return { subtitle: `Session RAM · ${sessionPreview ?? 'Active'}`, isConfigured: true, isAlert: false };
+    }
+    if (deviceMeta) {
+      const lockTag = deviceMeta.biometricLocked ? 'Biometric' : 'Device';
+      return { subtitle: `${lockTag} · ${deviceMeta.preview}`, isConfigured: true, isAlert: false };
+    }
+    if (vaultCred) {
+      const unverified = vaultCred.last_verified_at === null;
+      return {
+        subtitle: unverified
+          ? `Account Vault · ${vaultCred.preview ?? 'Configured'} (Unverified)`
+          : `Account Vault · ${vaultCred.preview ?? 'Configured'}`,
+        isConfigured: true,
+        isAlert: unverified,
+      };
+    }
+    return { subtitle: 'Tap to configure', isConfigured: false, isAlert: false };
+  }, [credentialsMap, getDeviceMeta, getSessionPreview, hasNeedsAttention, hasSessionKey]);
+
   return {
     user,
     displayName,
     currentTheme,
     credentialsMap,
+    getProviderKeySummary,
     connectorsMap,
     apiKeySheetRef,
     connectorSheetRef,

@@ -1,8 +1,8 @@
 // src/features/credentials/components/ApiKeyBottomSheet.tsx
-// Compact blurred-backdrop bottom sheet for BYOK AI Provider API Key entry and verification.
+// Compact blurred-backdrop bottom sheet for 3-tier BYOK API key entry & verification.
 
 import React from 'react';
-import { View, Text, TouchableOpacity, ActivityIndicator, StyleSheet } from 'react-native';
+import { View, Text, TouchableOpacity, Switch, ActivityIndicator, StyleSheet } from 'react-native';
 import { BottomSheetScrollView, BottomSheetTextInput, type BottomSheetModal } from '@gorhom/bottom-sheet';
 import { Ionicons } from '@expo/vector-icons';
 import type { CredentialProvider } from '../schemas/credentials.schemas';
@@ -10,7 +10,7 @@ import { useApiKeySheetPresenter } from '../presenters/useApiKeySheetPresenter';
 import { AppBottomSheet } from '../../../shared/components/AppBottomSheet';
 import { ErrorBanner } from '../../../shared/components/ErrorBanner';
 import { useTheme, useThemedStyles } from '../../../providers/ThemeProvider';
-import { MODAL_UX } from '../../../shared/constants/constants';
+import { KEY_STORAGE_MODES } from '../../../shared/constants/constants';
 import { SHEET_SNAP_POINTS } from '../../../shared/constants/models.constants';
 import { SPACING, RADII, type ThemePalette } from '../../../shared/constants/theme.constants';
 
@@ -20,6 +20,12 @@ interface ApiKeyBottomSheetProps {
   onClose: () => void;
   onDismiss?: () => void;
 }
+
+const MODE_LABELS = {
+  session: 'Session',
+  device: 'Device',
+  vault: 'Vault',
+} as const;
 
 export function ApiKeyBottomSheet({
   sheetRef,
@@ -42,8 +48,8 @@ export function ApiKeyBottomSheet({
         <View style={styles.header}>
           <View style={styles.flex}>
             <Text style={styles.title}>{p.providerLabel} API Key</Text>
-            <Text style={styles.subtitle}>
-              {p.hasExisting ? `Stored: ${p.existingPreview ?? 'Configured'}` : 'Not configured yet'}
+            <Text style={[styles.subtitle, p.needsAttention && styles.warnText]}>
+              {p.needsAttention ? 'Key rejected — update required' : p.existingSummary}
             </Text>
           </View>
           <TouchableOpacity style={styles.closeBtn} onPress={onClose}>
@@ -51,9 +57,32 @@ export function ApiKeyBottomSheet({
           </TouchableOpacity>
         </View>
 
+        <Text style={styles.label}>Storage Location</Text>
+        <View style={styles.modeGroup}>
+          {KEY_STORAGE_MODES.map((mode) => {
+            const active = p.storageMode === mode;
+            return (
+              <TouchableOpacity
+                key={mode}
+                style={[styles.modeChip, active && styles.modeChipActive]}
+                onPress={() => p.onSelectMode(mode)}
+                activeOpacity={0.82}
+              >
+                <Text style={[styles.modeText, active && styles.modeTextActive]}>
+                  {MODE_LABELS[mode]}
+                </Text>
+              </TouchableOpacity>
+            );
+          })}
+        </View>
+
         <View style={styles.infoCard}>
-          <Ionicons name="shield-checkmark-outline" size={18} color={colors.PRIMARY} />
-          <Text style={styles.infoText}>{MODAL_UX.VAULT_SECURITY_NOTE}</Text>
+          <Ionicons
+            name={p.storageMode === 'device' ? 'hardware-chip-outline' : p.storageMode === 'session' ? 'flash-outline' : 'shield-checkmark-outline'}
+            size={18}
+            color={colors.PRIMARY}
+          />
+          <Text style={styles.infoText}>{p.securityNote}</Text>
         </View>
 
         {p.feedback?.type === 'error' ? <ErrorBanner message={p.feedback.text} /> : null}
@@ -73,6 +102,9 @@ export function ApiKeyBottomSheet({
             secureTextEntry={!p.showKey}
             autoCapitalize="none"
             autoCorrect={false}
+            spellCheck={false}
+            textContentType="none"
+            autoComplete="off"
             value={p.apiKey}
             onChangeText={p.onApiKeyChange}
           />
@@ -85,6 +117,32 @@ export function ApiKeyBottomSheet({
           </TouchableOpacity>
         </View>
 
+        {p.storageMode === 'device' ? (
+          <View style={styles.switchRow}>
+            <View style={styles.flex}>
+              <Text style={styles.switchTitle}>Biometric / Passcode Lock</Text>
+              <Text style={styles.switchSub}>Require device authentication to decrypt key</Text>
+            </View>
+            <Switch
+              value={p.biometricLocked}
+              onValueChange={p.onToggleBiometric}
+              trackColor={{ false: colors.BORDER, true: colors.PRIMARY }}
+            />
+          </View>
+        ) : null}
+
+        <View style={styles.switchRow}>
+          <View style={styles.flex}>
+            <Text style={styles.switchTitle}>Verify before saving</Text>
+            <Text style={styles.switchSub}>Test key directly with {p.providerLabel}</Text>
+          </View>
+          <Switch
+            value={p.verifyBeforeSave}
+            onValueChange={p.onToggleVerify}
+            trackColor={{ false: colors.BORDER, true: colors.PRIMARY }}
+          />
+        </View>
+
         <TouchableOpacity
           style={[styles.primaryBtn, !p.canSave && styles.disabled]}
           onPress={p.onSaveAndVerify}
@@ -93,7 +151,9 @@ export function ApiKeyBottomSheet({
           {p.isBusy ? (
             <ActivityIndicator color={colors.PRIMARY_TEXT} />
           ) : (
-            <Text style={styles.primaryBtnText}>Verify &amp; Save Key</Text>
+            <Text style={styles.primaryBtnText}>
+              {p.verifyBeforeSave ? 'Verify & Save Key' : 'Save Key'}
+            </Text>
           )}
         </TouchableOpacity>
 
@@ -116,96 +176,34 @@ const createStyles = (colors: ThemePalette) =>
   StyleSheet.create({
     flex: { flex: 1 },
     content: { paddingHorizontal: SPACING.LG, paddingBottom: SPACING.XXL },
-    header: {
-      flexDirection: 'row',
-      alignItems: 'center',
-      justifyContent: 'space-between',
-      marginTop: SPACING.SM,
-      marginBottom: SPACING.MD,
-    },
+    header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: SPACING.SM, marginBottom: SPACING.MD },
     title: { color: colors.TEXT_PRIMARY, fontSize: 18, fontWeight: '700' },
     subtitle: { color: colors.TEXT_SECONDARY, fontSize: 12, marginTop: 2 },
-    closeBtn: {
-      width: 32,
-      height: 32,
-      borderRadius: RADII.FULL,
-      backgroundColor: colors.SURFACE_ELEVATED,
-      alignItems: 'center',
-      justifyContent: 'center',
-    },
-    infoCard: {
-      flexDirection: 'row',
-      alignItems: 'flex-start',
-      gap: SPACING.SM,
-      backgroundColor: colors.PRIMARY_SOFT,
-      borderRadius: RADII.MD,
-      padding: SPACING.MD,
-      marginBottom: SPACING.MD,
-    },
+    warnText: { color: colors.DANGER, fontWeight: '600' },
+    closeBtn: { width: 32, height: 32, borderRadius: RADII.FULL, backgroundColor: colors.SURFACE_ELEVATED, alignItems: 'center', justifyContent: 'center' },
+    modeGroup: { flexDirection: 'row', backgroundColor: colors.SURFACE_ELEVATED, borderRadius: RADII.MD, padding: 4, borderWidth: 1, borderColor: colors.BORDER_SUBTLE, marginBottom: SPACING.MD, gap: 4 },
+    modeChip: { flex: 1, paddingVertical: 8, borderRadius: RADII.SM, alignItems: 'center' },
+    modeChipActive: { backgroundColor: colors.PRIMARY },
+    modeText: { color: colors.TEXT_SECONDARY, fontSize: 13, fontWeight: '600' },
+    modeTextActive: { color: colors.PRIMARY_TEXT, fontWeight: '700' },
+    infoCard: { flexDirection: 'row', alignItems: 'flex-start', gap: SPACING.SM, backgroundColor: colors.PRIMARY_SOFT, borderRadius: RADII.MD, padding: SPACING.MD, marginBottom: SPACING.MD },
     infoText: { flex: 1, color: colors.TEXT_SECONDARY, fontSize: 12, lineHeight: 17 },
-    successBox: {
-      flexDirection: 'row',
-      alignItems: 'center',
-      gap: SPACING.SM,
-      backgroundColor: colors.SUCCESS_SOFT,
-      borderRadius: RADII.MD,
-      padding: SPACING.MD,
-      marginBottom: SPACING.MD,
-    },
+    successBox: { flexDirection: 'row', alignItems: 'center', gap: SPACING.SM, backgroundColor: colors.SUCCESS_SOFT, borderRadius: RADII.MD, padding: SPACING.MD, marginBottom: SPACING.MD },
     successText: { color: colors.SUCCESS, fontSize: 13, fontWeight: '600', flex: 1 },
-    label: {
-      color: colors.TEXT_MUTED,
-      fontSize: 11,
-      fontWeight: '700',
-      textTransform: 'uppercase',
-      marginBottom: SPACING.XS,
-    },
-    inputRow: {
-      flexDirection: 'row',
-      alignItems: 'center',
-      gap: SPACING.SM,
-      backgroundColor: colors.SURFACE_ELEVATED,
-      borderRadius: RADII.MD,
-      paddingHorizontal: SPACING.MD,
-      borderWidth: 1,
-      borderColor: colors.BORDER_SUBTLE,
-      marginBottom: SPACING.LG,
-    },
+    label: { color: colors.TEXT_MUTED, fontSize: 11, fontWeight: '700', textTransform: 'uppercase', marginBottom: SPACING.XS },
+    inputRow: { flexDirection: 'row', alignItems: 'center', gap: SPACING.SM, backgroundColor: colors.SURFACE_ELEVATED, borderRadius: RADII.MD, paddingHorizontal: SPACING.MD, borderWidth: 1, borderColor: colors.BORDER_SUBTLE, marginBottom: SPACING.MD },
     input: { flex: 1, color: colors.TEXT_PRIMARY, fontSize: 14, paddingVertical: 12 },
     iconBtn: { padding: SPACING.XS },
-    pasteBtn: {
-      flexDirection: 'row',
-      alignItems: 'center',
-      gap: 4,
-      backgroundColor: colors.PRIMARY_SOFT,
-      paddingHorizontal: SPACING.SM,
-      paddingVertical: 6,
-      borderRadius: RADII.FULL,
-    },
+    pasteBtn: { flexDirection: 'row', alignItems: 'center', gap: 4, backgroundColor: colors.PRIMARY_SOFT, paddingHorizontal: SPACING.SM, paddingVertical: 6, borderRadius: RADII.FULL },
     pasteText: { color: colors.PRIMARY, fontSize: 12, fontWeight: '700' },
-    primaryBtn: {
-      backgroundColor: colors.PRIMARY,
-      borderRadius: RADII.MD,
-      paddingVertical: 14,
-      alignItems: 'center',
-      marginBottom: SPACING.SM,
-    },
+    switchRow: { flexDirection: 'row', alignItems: 'center', gap: SPACING.MD, paddingVertical: SPACING.SM, marginBottom: SPACING.XS },
+    switchTitle: { color: colors.TEXT_PRIMARY, fontSize: 14, fontWeight: '600' },
+    switchSub: { color: colors.TEXT_SECONDARY, fontSize: 12, marginTop: 1 },
+    primaryBtn: { backgroundColor: colors.PRIMARY, borderRadius: RADII.MD, paddingVertical: 14, alignItems: 'center', marginTop: SPACING.SM, marginBottom: SPACING.SM },
     disabled: { opacity: 0.45 },
     primaryBtnText: { color: colors.PRIMARY_TEXT, fontSize: 15, fontWeight: '700' },
     secondaryRow: { flexDirection: 'row', gap: SPACING.SM },
-    secondaryBtn: {
-      flex: 1,
-      backgroundColor: colors.SURFACE_ELEVATED,
-      borderRadius: RADII.MD,
-      paddingVertical: 13,
-      alignItems: 'center',
-    },
+    secondaryBtn: { flex: 1, backgroundColor: colors.SURFACE_ELEVATED, borderRadius: RADII.MD, paddingVertical: 13, alignItems: 'center' },
     secondaryText: { color: colors.TEXT_PRIMARY, fontSize: 14, fontWeight: '600' },
-    deleteBtn: {
-      width: 48,
-      backgroundColor: colors.DANGER_SOFT,
-      borderRadius: RADII.MD,
-      alignItems: 'center',
-      justifyContent: 'center',
-    },
+    deleteBtn: { width: 48, backgroundColor: colors.DANGER_SOFT, borderRadius: RADII.MD, alignItems: 'center', justifyContent: 'center' },
   });

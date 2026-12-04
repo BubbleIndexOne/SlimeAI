@@ -60,6 +60,7 @@ export class StreamSessionController {
     provider: LlmProxyProvider,
     fetchFn: StreamFetchFn,
     callbacks: StreamSessionCallbacks,
+    extraHeaders?: Record<string, string>,
   ): Promise<void> {
     this.abort();
     this.isAborted = false;
@@ -72,20 +73,22 @@ export class StreamSessionController {
     try {
       const response = await fetchFn(url, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: { 'Content-Type': 'application/json', ...extraHeaders },
         body: JSON.stringify(body),
         signal: this.abortController.signal,
       });
 
       if (!response.ok) {
         let errMessage = response.statusText || 'Streaming failed';
+        let errCode: string | undefined;
         try {
           const json = await response.json();
           if (json?.message) errMessage = String(json.message);
+          if (json?.code) errCode = String(json.code);
         } catch {
           // ignore parse error
         }
-        throw new ApiError(response.status, errMessage);
+        throw new ApiError(response.status, errMessage, undefined, errCode);
       }
 
       if (response.body && typeof response.body.getReader === 'function') {

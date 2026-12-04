@@ -14,14 +14,18 @@ import { agentsApi } from '../../agents/api/agents.api';
 import { AgentResponseSchema, type AgentResponse } from '../../agents/schemas/agents.schemas';
 import { chatsApi } from '../api/chats.api';
 import { useCredentialsList } from '../../credentials/hooks/useCredentialsList';
+import { useLocalCredentials } from '../../credentials/hooks/useLocalCredentials';
+import { credentialResolver } from '../../credentials/services/CredentialResolver';
+import { sessionKeyStore } from '../../credentials/services/SessionKeyStore';
 import type { CredentialProvider } from '../../credentials/schemas/credentials.schemas';
 import type { ChatDisplayMessage } from '../schemas/chats.schemas';
-import { buildLlmRequestSpec, normalizeProxyProvider, type LlmProxyProvider } from '../utils/sseParser.utils';
+import { normalizeProxyProvider, type LlmProxyProvider } from '../utils/sseParser.utils';
 import {
   attachTurnError,
   buildEmptyChatDetail,
   buildInitialChatTitle,
   buildLocalUserTurn,
+  buildStreamTransport,
   buildStreamingAssistantTurn,
   extractCreatedChatId,
   formatChatErrorDetail,
@@ -45,6 +49,7 @@ export function useChatScreenPresenter() {
   const [isSending, setIsSending] = useState(false);
   const [localTurns, setLocalTurns] = useState<ChatDisplayMessage[]>([]);
   const [missingProvider, setMissingProvider] = useState<CredentialProvider | null>(null);
+  const [rejectedProvider, setRejectedProvider] = useState<CredentialProvider | null>(null);
   const [activeKeyProvider, setActiveKeyProvider] = useState<CredentialProvider | null>(null);
 
   useEffect(() => {
@@ -60,6 +65,7 @@ export function useChatScreenPresenter() {
   const addMessagesMutation = useAddMessagesMutation(resolvedChatId);
   const { isStreaming, streamingText, streamError, clearStreamError, startStream, stopStream } = useSseStream();
   const { credentials } = useCredentialsList();
+  const { hasSessionKey, getDeviceMeta, hasNeedsAttention } = useLocalCredentials();
 
   const isDraftMode = !resolvedChatId;
   const isWaitingForReply = isSending || (isStreaming && streamingText.length === 0);
@@ -74,10 +80,13 @@ export function useChatScreenPresenter() {
   });
 
   const proxyProvider: LlmProxyProvider | null = agent ? normalizeProxyProvider(agent.model_provider) : null;
-  const hasProviderKey = useMemo(
-    () => !proxyProvider || credentials.some((c) => c.provider === proxyProvider),
-    [proxyProvider, credentials],
-  );
+  const hasProviderKey = useMemo(() => {
+    if (!proxyProvider) return true;
+    void hasSessionKey(proxyProvider);
+    void getDeviceMeta(proxyProvider);
+    return credentialResolver.hasAnyCredential(proxyProvider, credentials);
+  }, [proxyProvider, credentials, hasSessionKey, getDeviceMeta]);
+  const providerNeedsAttention = proxyProvider ? hasNeedsAttention(proxyProvider) : false;
 
   const invertedMessages = useMemo<ChatDisplayMessage[]>(() => {
     const reversed = [...messages, ...localTurns].reverse();
@@ -96,15 +105,20 @@ export function useChatScreenPresenter() {
   }, []);
 
   const onOpenKeySetup = useCallback(() => {
-    const target = (missingProvider ?? proxyProvider) as CredentialProvider | null;
+    const target = (rejectedProvider ?? missingProvider ?? proxyProvider) as CredentialProvider | null;
     if (!target) return;
     triggerLightHaptic();
     setActiveKeyProvider(target);
-    apiKeySheetRef.current?.present();
-  }, [missingProvider, proxyProvider]);
+    requestAnimationFrame(() => {
+      apiKeySheetRef.current?.present();
+    });
+  }, [rejectedProvider, missingProvider, proxyProvider]);
 
   const onCloseKeySheet = useCallback(() => {
     apiKeySheetRef.current?.dismiss();
+  }, []);
+
+  const onDismissKeySheet = useCallback(() => {
     setActiveKeyProvider(null);
   }, []);
 
@@ -163,17 +177,27 @@ export function useChatScreenPresenter() {
 
     setIsSending(false);
     if (!agent || !proxyProvider) return;
-    if (!hasProviderKey) {
+    const resolvedCred = await credentialResolver.resolveForExecution(proxyProvider, credentials);
+    if (resolvedCred.status === 'missing') {
       setMissingProvider(proxyProvider);
       return;
     }
 
-    const spec = buildLlmRequestSpec(proxyProvider, agent.model_id, agent.system_prompt, [...messages, { role: 'user', content: trimmed }]);
+    const historyInput = [...messages, { role: 'user' as const, content: trimmed }];
     const persistedChatId = activeChatId;
+    const transport = buildStreamTransport(
+      resolvedCred,
+      proxyProvider,
+      agent.model_id,
+      agent.system_prompt,
+      historyInput,
+    );
+
+    setMissingProvider(null);
+    setRejectedProvider(null);
 
     await startStream({
-      path: spec.path,
-      body: spec.body,
+      ...transport,
       provider: proxyProvider,
       onFinish: async (finalText) => {
         if (finalText.trim()) {
@@ -181,6 +205,11 @@ export function useChatScreenPresenter() {
         }
       },
       onMissingKey: (provider) => setMissingProvider(provider),
+      onRejectedKey: (provider) => {
+        triggerErrorHaptic();
+        sessionKeyStore.markNeedsAttention(provider);
+        setRejectedProvider(provider);
+      },
       onStreamError: (error, partialText) => {
         triggerErrorHaptic();
         const detail = formatChatErrorDetail(error, persistedChatId);
@@ -188,7 +217,7 @@ export function useChatScreenPresenter() {
         setLocalTurns((prev) => [...prev, { ...errTurn, id: `local-stream-err-${Date.now()}`, role: 'assistant' }]);
       },
     });
-  }, [isStreaming, isSending, resolvedChatId, resolvedAgentId, queryClient, router, clearStreamError, addMessagesMutation, agent, proxyProvider, hasProviderKey, messages, startStream]);
+  }, [isStreaming, isSending, resolvedChatId, resolvedAgentId, queryClient, router, clearStreamError, addMessagesMutation, agent, proxyProvider, credentials, messages, startStream]);
 
   const onSend = useCallback(async () => {
     const text = draft.trim();
@@ -240,7 +269,11 @@ export function useChatScreenPresenter() {
     apiKeySheetRef,
     agentPickerSheetRef,
     activeKeyProvider,
-    missingProvider: missingProvider ?? (!hasProviderKey ? proxyProvider : null),
+    missingProvider:
+      rejectedProvider || providerNeedsAttention
+        ? null
+        : (missingProvider ?? (!hasProviderKey ? proxyProvider : null)),
+    rejectedProvider: rejectedProvider ?? (providerNeedsAttention ? proxyProvider : null),
     canSend: draft.trim().length > 0 && !isStreaming && !isSending,
     onBack,
     onDraftChange: setDraft,
@@ -251,6 +284,7 @@ export function useChatScreenPresenter() {
     onJumpToBottom,
     onOpenKeySetup,
     onCloseKeySheet,
+    onDismissKeySheet,
     onOpenAgentSwitch,
     onSelectDraftAgent,
     onPressMessageError,

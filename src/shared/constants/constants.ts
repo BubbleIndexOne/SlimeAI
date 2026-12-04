@@ -1,14 +1,38 @@
 // src/shared/constants/constants.ts
 // All production constants — zero magic numbers or inline literals anywhere else.
 
+export const APP_BRAND = {
+  NAME: 'SlimeAI',
+  SCHEME: 'slimeai',
+} as const;
+
 export const API = {
   BASE_URL: 'https://agent-playground-backend-dev.bubbleindexone-dev.workers.dev',
   TIMEOUT_MS: 15_000,
 } as const;
 
 export const STORAGE_KEYS = {
-  ACCESS_TOKEN: 'agent_app_access_token',
-  REFRESH_TOKEN: 'agent_app_refresh_token',
+  ACCESS_TOKEN: 'slimeai_access_token',
+  REFRESH_TOKEN: 'slimeai_refresh_token',
+  LEGACY_ACCESS_TOKEN: 'agent_app_access_token',
+  LEGACY_REFRESH_TOKEN: 'agent_app_refresh_token',
+} as const;
+
+export const STORAGE_SERVICES = {
+  TOKENS: 'slimeai.vault.tokens.v1',
+  LOCAL_KEYS: 'slimeai.vault.apikeys.v1',
+  LOCAL_KEYS_BIO: 'slimeai.vault.apikeys.bio.v1',
+  KEY_METADATA: 'slimeai.vault.keymeta.v1',
+} as const;
+
+export const KEY_STORAGE_MODES = ['session', 'device', 'vault'] as const;
+export type KeyStorageMode = (typeof KEY_STORAGE_MODES)[number];
+
+export const KEY_STATUS = {
+  VERIFIED: 'verified',
+  UNVERIFIED: 'unverified',
+  REJECTED: 'rejected',
+  MISSING: 'missing',
 } as const;
 
 export const PAGINATION = {
@@ -163,7 +187,12 @@ export const MODAL_UX = {
   GLASS_BLUR_LIGHT: 24,
   GLASS_BLUR_DARK: 30,
   VAULT_SECURITY_NOTE:
-    'Credentials are encrypted server-side in your private vault and never stored in plaintext on this device.',
+    'Encrypted in your private account vault on our server. Syncs across devices.',
+  DEVICE_SECURITY_NOTE:
+    'Encrypted in hardware Keystore/Keychain on this device only. Never uploaded to our servers.',
+  SESSION_SECURITY_NOTE:
+    'Kept in RAM for this session only. Wiped immediately on sign out or app termination.',
+  BIOMETRIC_PROMPT: 'Authenticate to unlock your SlimeAI API key',
   POSTGRES_HELP_TITLE: 'PostgreSQL Setup',
   POSTGRES_HELP_BODY:
     'Paste a connection URL (postgresql://user:pass@host:5432/db?sslmode=require) or enter your database host, port, and credentials below.',

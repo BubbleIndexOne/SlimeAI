@@ -29,7 +29,7 @@ export default function SignUpScreen(): React.JSX.Element {
   return (
     <View style={styles.container}>
       <Text style={styles.title}>Create account</Text>
-      <Text style={styles.subtitle}>Start chatting with AI agents</Text>
+      <Text style={styles.subtitle}>Start chatting with SlimeAI agents</Text>
 
       {errorMessage ? <Text style={styles.error}>{errorMessage}</Text> : null}
 

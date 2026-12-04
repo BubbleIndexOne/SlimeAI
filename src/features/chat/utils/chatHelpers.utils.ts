@@ -4,7 +4,10 @@
 import { API, CHAT_UX } from '../../../shared/constants/constants';
 import { DEFAULT_NEW_CHAT_TITLE } from '../../../shared/constants/models.constants';
 import { ApiError } from '../../../shared/domain/ApiError';
-import type { ChatDisplayMessage, ChatSessionDetail } from '../schemas/chats.schemas';
+import { buildLlmRequestSpec, type LlmProxyProvider } from './sseParser.utils';
+import { directProviderClient } from '../../credentials/services/DirectProviderClient';
+import type { ResolvedCredential } from '../../credentials/services/CredentialResolver';
+import type { ChatMessage, ChatDisplayMessage, ChatSessionDetail } from '../schemas/chats.schemas';
 
 export function buildLocalUserTurn(chatId: string, content: string): ChatDisplayMessage {
   return {
@@ -83,6 +86,13 @@ export function buildEmptyChatDetail(
   };
 }
 
+export function redactSecrets(text: string): string {
+  return text
+    .replace(/sk-ant-[A-Za-z0-9_-]{8,}/g, 'sk-ant-••••')
+    .replace(/sk-[A-Za-z0-9_-]{8,}/g, 'sk-••••')
+    .replace(/AIza[A-Za-z0-9_-]{8,}/g, 'AIza••••');
+}
+
 export function formatChatErrorDetail(err: unknown, chatId: string): string {
   const endpoint = chatId
     ? `${API.BASE_URL}/chats/${chatId}/messages`
@@ -91,12 +101,12 @@ export function formatChatErrorDetail(err: unknown, chatId: string): string {
   if (err instanceof ApiError) {
     return [
       `HTTP Status: ${err.statusCode}`,
-      `Reason: ${err.message}`,
+      `Reason: ${redactSecrets(err.message)}`,
       `Endpoint: ${endpoint}`,
     ].join('\n');
   }
 
-  const rawMsg = err instanceof Error ? err.message : 'Unknown error';
+  const rawMsg = redactSecrets(err instanceof Error ? err.message : 'Unknown error');
   const isNetworkFailure =
     rawMsg.toLowerCase().includes('network') ||
     rawMsg.toLowerCase().includes('fetch') ||
@@ -107,4 +117,25 @@ export function formatChatErrorDetail(err: unknown, chatId: string): string {
     `Endpoint: ${endpoint}`,
     ...(isNetworkFailure ? ['', CHAT_UX.NO_BACKEND_HINT] : []),
   ].join('\n');
+}
+
+export function buildStreamTransport(
+  resolvedCred: Exclude<ResolvedCredential, { status: 'missing' }>,
+  provider: LlmProxyProvider,
+  modelId: string,
+  systemPrompt: string,
+  history: ReadonlyArray<Pick<ChatMessage, 'role' | 'content'>>,
+) {
+  if (resolvedCred.mode === 'session' || resolvedCred.mode === 'device') {
+    const direct = directProviderClient.buildDirectStreamTarget(
+      provider,
+      modelId,
+      systemPrompt,
+      history,
+      resolvedCred.apiKey,
+    );
+    return { directUrl: direct.url, directHeaders: direct.headers, body: direct.body };
+  }
+  const spec = buildLlmRequestSpec(provider, modelId, systemPrompt, history);
+  return { path: spec.path, body: spec.body };
 }

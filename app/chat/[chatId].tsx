@@ -65,7 +65,14 @@ export default function ChatScreen(): React.JSX.Element {
 
       <KeyboardAvoidingView style={styles.flex} behavior="padding">
         <View style={styles.bannerZone}>
-          {p.missingProvider ? (
+          {p.rejectedProvider ? (
+            <ErrorBanner
+              variant="error"
+              message={`Your ${p.rejectedProvider} API key was rejected. Update your key to continue.`}
+              actionLabel="Update Key"
+              onAction={p.onOpenKeySetup}
+            />
+          ) : p.missingProvider ? (
             <ErrorBanner
               variant="warning"
               message={`Add your ${p.missingProvider} API key to start chatting.`}
@@ -123,6 +130,7 @@ export default function ChatScreen(): React.JSX.Element {
         sheetRef={p.apiKeySheetRef}
         provider={p.activeKeyProvider}
         onClose={p.onCloseKeySheet}
+        onDismiss={p.onDismissKeySheet}
       />
     </SafeAreaView>
   );

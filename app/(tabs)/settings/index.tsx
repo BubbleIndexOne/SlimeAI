@@ -59,7 +59,7 @@ export default function SettingsScreen(): React.JSX.Element {
         <Text style={styles.sectionTitle}>AI Provider API Keys</Text>
         <View style={styles.groupCard}>
           {CREDENTIAL_PROVIDERS.map((provider, idx) => {
-            const cred = p.credentialsMap.get(provider);
+            const summary = p.getProviderKeySummary(provider);
             const isLast = idx === CREDENTIAL_PROVIDERS.length - 1;
             return (
               <TouchableOpacity
@@ -73,12 +73,24 @@ export default function SettingsScreen(): React.JSX.Element {
                 </View>
                 <View style={styles.flex}>
                   <Text style={styles.rowTitle}>{PROVIDER_LABELS[provider]}</Text>
-                  <Text style={styles.rowSub}>{cred?.preview ?? 'Tap to configure'}</Text>
+                  <Text style={styles.rowSub}>{summary.subtitle}</Text>
                 </View>
                 <Ionicons
-                  name={cred ? 'checkmark-circle' : 'chevron-forward'}
+                  name={
+                    summary.isAlert
+                      ? 'alert-circle'
+                      : summary.isConfigured
+                        ? 'checkmark-circle'
+                        : 'chevron-forward'
+                  }
                   size={18}
-                  color={cred ? colors.SUCCESS : colors.TEXT_MUTED}
+                  color={
+                    summary.isAlert
+                      ? colors.DANGER
+                      : summary.isConfigured
+                        ? colors.SUCCESS
+                        : colors.TEXT_MUTED
+                  }
                 />
               </TouchableOpacity>
             );

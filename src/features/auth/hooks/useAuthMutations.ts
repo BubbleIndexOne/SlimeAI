@@ -5,6 +5,8 @@ import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { QUERY_KEYS } from '../../../shared/constants/constants';
 import { authApi } from '../api/auth.api';
 import { tokenStorageService } from '../services/tokenStorage.service';
+import { sessionKeyStore } from '../../credentials/services/SessionKeyStore';
+import { localKeyVaultService } from '../../credentials/services/LocalKeyVaultService';
 import { AuthTokensResponseSchema } from '../schemas/auth.schemas';
 import type { Login, SignUp, UpdateProfile, DeleteAccount } from '../schemas/auth.schemas';
 
@@ -34,6 +36,7 @@ export function useLogoutMutation() {
 
   return useMutation({
     mutationFn: async () => {
+      sessionKeyStore.clearAll();
       await tokenStorageService.clearTokens();
     },
     onSuccess: () => {
@@ -62,6 +65,8 @@ export function useDeleteAccountMutation() {
   return useMutation({
     mutationFn: (body: DeleteAccount) => authApi.deleteAccount(body),
     onSuccess: async () => {
+      sessionKeyStore.clearAll();
+      await localKeyVaultService.clearAllLocalKeys();
       await tokenStorageService.clearTokens();
       queryClient.clear();
     },

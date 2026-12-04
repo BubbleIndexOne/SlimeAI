@@ -27,7 +27,7 @@ export class HttpClient {
     try {
       const json = await response.json();
       const message = json?.message ?? response.statusText;
-      return new ApiError(response.status, message);
+      return new ApiError(response.status, message, json?.details, json?.code);
     } catch {
       return new ApiError(response.status, response.statusText);
     }
