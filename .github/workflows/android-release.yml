@@ -32,7 +32,7 @@ jobs:
           cache: 'npm'
 
       - name: Install dependencies
-        run: npm ci
+        run: npm ci --legacy-peer-deps
 
       - name: Run TypeScript, Line Budget & Jest Checks
         run: |
@@ -50,6 +50,8 @@ jobs:
         uses: android-actions/setup-android@v3
 
       - name: Prebuild Android Native Project
+        env:
+          CI: '1'
         run: npx expo prebuild --platform android --clean
 
       - name: Build Standalone Release APK
