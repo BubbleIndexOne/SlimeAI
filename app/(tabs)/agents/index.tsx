@@ -37,6 +37,7 @@ export default function AgentsScreen(): React.JSX.Element {
           style={styles.searchInput}
           placeholder="Search your agents..."
           placeholderTextColor={colors.TEXT_MUTED}
+          returnKeyType="search"
           value={p.searchQuery}
           onChangeText={p.onSearchChange}
           autoCapitalize="none"

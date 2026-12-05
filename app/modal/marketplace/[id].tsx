@@ -91,6 +91,8 @@ export default function MarketplaceDetailModalScreen(): React.JSX.Element {
               comment={p.reviewComment}
               error={p.reviewError}
               isSubmitting={p.isSubmittingReview}
+              commentRef={p.commentRef}
+              onFocusComment={p.onFocusComment}
               onToggleForm={p.onToggleReviewForm}
               onSelectRating={p.onSelectRating}
               onTitleChange={p.onReviewTitleChange}

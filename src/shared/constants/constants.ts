@@ -28,6 +28,10 @@ export const STORAGE_SERVICES = {
 export const KEY_STORAGE_MODES = ['session', 'device', 'vault'] as const;
 export type KeyStorageMode = (typeof KEY_STORAGE_MODES)[number];
 
+export const SECURITY_TIMEOUTS = {
+  BIOMETRIC_CACHE_TTL_MS: 5 * 60 * 1000,
+} as const;
+
 export const KEY_STATUS = {
   VERIFIED: 'verified',
   UNVERIFIED: 'unverified',

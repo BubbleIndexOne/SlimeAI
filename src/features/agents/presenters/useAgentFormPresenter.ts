@@ -1,7 +1,8 @@
 // src/features/agents/presenters/useAgentFormPresenter.ts
 // Headless presenter for Create / Edit Agent modal page.
 
-import { useState, useCallback, useEffect } from 'react';
+import { useState, useCallback, useEffect, useRef, type ComponentRef } from 'react';
+import type { TextInput } from 'react-native';
 import { useRouter } from 'expo-router';
 import {
   CreateAgentRequestSchema,
@@ -26,6 +27,8 @@ export function useAgentFormPresenter(
   onCloseProp?: () => void,
 ) {
   const router = useRouter();
+  const descriptionRef = useRef<ComponentRef<typeof TextInput> | null>(null);
+  const systemPromptRef = useRef<ComponentRef<typeof TextInput> | null>(null);
   const { agents } = useAgentsList();
   const editingAgent: AgentResponse | null = editingAgentId
     ? (agents.find((a) => a.id === editingAgentId) ?? null)
@@ -158,6 +161,10 @@ export function useAgentFormPresenter(
     onNameChange: setName,
     onDescriptionChange: setDescription,
     onSystemPromptChange: setSystemPrompt,
+    descriptionRef,
+    systemPromptRef,
+    onFocusDescription: () => descriptionRef.current?.focus(),
+    onFocusSystemPrompt: () => systemPromptRef.current?.focus(),
     onModelIdChange: setModelId,
     onSelectProvider,
     onRandomizeAvatar,

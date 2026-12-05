@@ -34,9 +34,9 @@ export class CredentialResolver {
     if (deviceMeta) {
       const deviceKey = await localKeyVaultService.readKey(provider);
       if (deviceKey) {
-        // Cache briefly in session RAM if biometric-unlocked so a multi-turn flow stays smooth
+        // Cache briefly in session RAM if biometric-unlocked; auto-locked after background TTL
         if (deviceMeta.biometricLocked) {
-          sessionKeyStore.setKey(provider, deviceKey);
+          sessionKeyStore.setBiometricCachedKey(provider, deviceKey);
         }
         return { status: 'ready', mode: 'device', apiKey: deviceKey };
       }

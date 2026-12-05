@@ -1,7 +1,7 @@
 // src/features/marketplace/components/ReviewSection.tsx
 // Pure declarative Ratings & Reviews section inside AgentDetailSheet.
 
-import React from 'react';
+import React, { type ComponentRef } from 'react';
 import { View, Text, TextInput, TouchableOpacity, ActivityIndicator, StyleSheet } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import type { MarketplaceReviewItem } from '../schemas/marketplace.schemas';
@@ -20,6 +20,8 @@ interface ReviewSectionProps {
   comment: string;
   error: string | null;
   isSubmitting: boolean;
+  commentRef?: React.RefObject<ComponentRef<typeof TextInput> | null>;
+  onFocusComment?: () => void;
   onToggleForm: () => void;
   onSelectRating: (r: number) => void;
   onTitleChange: (t: string) => void;
@@ -38,6 +40,8 @@ export function ReviewSection({
   comment,
   error,
   isSubmitting,
+  commentRef,
+  onFocusComment,
   onToggleForm,
   onSelectRating,
   onTitleChange,
@@ -83,10 +87,14 @@ export function ReviewSection({
             placeholder="Review title"
             placeholderTextColor={colors.TEXT_MUTED}
             maxLength={VALIDATION.REVIEW_TITLE_MAX}
+            returnKeyType="next"
+            submitBehavior="submit"
+            onSubmitEditing={onFocusComment}
             value={title}
             onChangeText={onTitleChange}
           />
           <TextInput
+            ref={commentRef}
             style={[styles.input, styles.textArea]}
             placeholder="Share your experience..."
             placeholderTextColor={colors.TEXT_MUTED}

@@ -30,10 +30,11 @@ export function useApiKeySheetPresenter(
   onCloseProp?: () => void,
 ) {
   const router = useRouter();
+  const biometricAvailable = localKeyVaultService.canUseBiometrics();
   const [apiKey, setApiKey] = useState('');
   const [showKey, setShowKey] = useState(false);
   const [storageMode, setStorageMode] = useState<KeyStorageMode>('device');
-  const [biometricLocked, setBiometricLocked] = useState(true);
+  const [biometricLocked, setBiometricLocked] = useState(biometricAvailable);
   const [verifyBeforeSave, setVerifyBeforeSave] = useState(true);
   const [localBusy, setLocalBusy] = useState(false);
   const [feedback, setFeedback] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
@@ -60,16 +61,17 @@ export function useApiKeySheetPresenter(
     if (existingSession) setStorageMode('session');
     else if (existingDevice) {
       setStorageMode('device');
-      setBiometricLocked(existingDevice.biometricLocked);
+      setBiometricLocked(existingDevice.biometricLocked && biometricAvailable);
     } else if (existingVault) {
       setStorageMode('vault');
     } else {
       setStorageMode('device');
+      setBiometricLocked(biometricAvailable);
     }
     return () => {
       setApiKey('');
     };
-  }, [provider, existingSession, existingDevice, existingVault]);
+  }, [provider, existingSession, existingDevice, existingVault, biometricAvailable]);
 
   const closeModal = useCallback(() => {
     setApiKey('');
@@ -262,6 +264,7 @@ export function useApiKeySheetPresenter(
     apiKey,
     showKey,
     storageMode,
+    biometricAvailable,
     biometricLocked,
     verifyBeforeSave,
     formatHint,

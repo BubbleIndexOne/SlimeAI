@@ -1,7 +1,7 @@
 // src/features/connectors/components/SlackConnectorForm.tsx
 // Pure declarative form body for Slack connector modal page.
 
-import React from 'react';
+import React, { type ComponentRef } from 'react';
 import { View, Text, TextInput, TouchableOpacity, StyleSheet } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { ErrorBanner } from '../../../shared/components/ErrorBanner';
@@ -14,10 +14,13 @@ interface SlackConnectorFormProps {
   signingSecret: string;
   showToken: boolean;
   feedback: { type: 'success' | 'error'; text: string } | null;
+  signingSecretRef?: React.RefObject<ComponentRef<typeof TextInput> | null>;
+  onFocusSigningSecret?: () => void;
   onBotTokenChange: (v: string) => void;
   onSigningSecretChange: (v: string) => void;
   onToggleShowToken: () => void;
   onSmartPasteToken: () => void;
+  onSubmit?: () => void;
 }
 
 export function SlackConnectorForm(props: SlackConnectorFormProps): React.JSX.Element {
@@ -51,6 +54,9 @@ export function SlackConnectorForm(props: SlackConnectorFormProps): React.JSX.El
             placeholderTextColor={colors.TEXT_MUTED}
             secureTextEntry={!props.showToken}
             autoCapitalize="none"
+            returnKeyType="next"
+            submitBehavior="submit"
+            onSubmitEditing={props.onFocusSigningSecret}
             value={props.botToken}
             onChangeText={props.onBotTokenChange}
           />
@@ -69,11 +75,14 @@ export function SlackConnectorForm(props: SlackConnectorFormProps): React.JSX.El
 
         <Text style={styles.label}>Signing Secret (optional)</Text>
         <TextInput
+          ref={props.signingSecretRef}
           style={styles.input}
           placeholder="Optional webhook verification secret"
           placeholderTextColor={colors.TEXT_MUTED}
           secureTextEntry={!props.showToken}
           autoCapitalize="none"
+          returnKeyType="done"
+          onSubmitEditing={props.onSubmit}
           value={props.signingSecret}
           onChangeText={props.onSigningSecretChange}
         />

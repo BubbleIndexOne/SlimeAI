@@ -1,7 +1,7 @@
 // src/features/connectors/components/PostgresConnectorForm.tsx
 // Pure declarative form body for PostgreSQL connector modal page.
 
-import React from 'react';
+import React, { type ComponentRef } from 'react';
 import { View, Text, TextInput, TouchableOpacity, Switch, StyleSheet } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { ErrorBanner } from '../../../shared/components/ErrorBanner';
@@ -18,6 +18,14 @@ interface PostgresConnectorFormProps {
   ssl: boolean;
   showPassword: boolean;
   feedback: { type: 'success' | 'error'; text: string } | null;
+  portRef?: React.RefObject<ComponentRef<typeof TextInput> | null>;
+  databaseRef?: React.RefObject<ComponentRef<typeof TextInput> | null>;
+  userRef?: React.RefObject<ComponentRef<typeof TextInput> | null>;
+  passwordRef?: React.RefObject<ComponentRef<typeof TextInput> | null>;
+  onFocusPort?: () => void;
+  onFocusDatabase?: () => void;
+  onFocusUser?: () => void;
+  onFocusPassword?: () => void;
   onHostChange: (v: string) => void;
   onPortChange: (v: string) => void;
   onDatabaseChange: (v: string) => void;
@@ -26,6 +34,7 @@ interface PostgresConnectorFormProps {
   onToggleSsl: () => void;
   onToggleShowPassword: () => void;
   onSmartPasteUrl: () => void;
+  onSubmit?: () => void;
 }
 
 export function PostgresConnectorForm(props: PostgresConnectorFormProps): React.JSX.Element {
@@ -63,14 +72,21 @@ export function PostgresConnectorForm(props: PostgresConnectorFormProps): React.
             placeholder="db.example.com"
             placeholderTextColor={colors.TEXT_MUTED}
             autoCapitalize="none"
+            returnKeyType="next"
+            submitBehavior="submit"
+            onSubmitEditing={props.onFocusPort}
             value={props.host}
             onChangeText={props.onHostChange}
           />
           <TextInput
+            ref={props.portRef}
             style={[styles.input, styles.portInput]}
             placeholder="5432"
             placeholderTextColor={colors.TEXT_MUTED}
             keyboardType="number-pad"
+            returnKeyType="next"
+            submitBehavior="submit"
+            onSubmitEditing={props.onFocusDatabase}
             value={props.port}
             onChangeText={props.onPortChange}
           />
@@ -78,20 +94,28 @@ export function PostgresConnectorForm(props: PostgresConnectorFormProps): React.
 
         <Text style={styles.label}>Database</Text>
         <TextInput
+          ref={props.databaseRef}
           style={styles.input}
           placeholder="postgres"
           placeholderTextColor={colors.TEXT_MUTED}
           autoCapitalize="none"
+          returnKeyType="next"
+          submitBehavior="submit"
+          onSubmitEditing={props.onFocusUser}
           value={props.database}
           onChangeText={props.onDatabaseChange}
         />
 
         <Text style={styles.label}>Username</Text>
         <TextInput
+          ref={props.userRef}
           style={styles.input}
           placeholder="db_user"
           placeholderTextColor={colors.TEXT_MUTED}
           autoCapitalize="none"
+          returnKeyType="next"
+          submitBehavior="submit"
+          onSubmitEditing={props.onFocusPassword}
           value={props.user}
           onChangeText={props.onUserChange}
         />
@@ -99,10 +123,13 @@ export function PostgresConnectorForm(props: PostgresConnectorFormProps): React.
         <Text style={styles.label}>Password</Text>
         <View style={styles.row}>
           <TextInput
+            ref={props.passwordRef}
             style={[styles.input, styles.flex]}
             placeholder="Password"
             placeholderTextColor={colors.TEXT_MUTED}
             secureTextEntry={!props.showPassword}
+            returnKeyType="done"
+            onSubmitEditing={props.onSubmit}
             value={props.password}
             onChangeText={props.onPasswordChange}
           />

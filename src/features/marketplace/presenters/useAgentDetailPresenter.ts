@@ -1,7 +1,8 @@
 // src/features/marketplace/presenters/useAgentDetailPresenter.ts
 // Headless presenter for Marketplace Agent Detail sheet & verified-installer Reviews.
 
-import { useState, useCallback } from 'react';
+import { useState, useCallback, useRef, type ComponentRef } from 'react';
+import type { TextInput } from 'react-native';
 import { Alert } from 'react-native';
 import { useMarketplaceAgentDetail } from '../hooks/useMarketplaceAgents';
 import { useAgentReviews, useSubmitReviewMutation, useDeleteMyReviewMutation } from '../hooks/useMarketplaceMutations';
@@ -11,6 +12,7 @@ import { ApiError } from '../../../shared/domain/ApiError';
 import { triggerLightHaptic, triggerSuccessHaptic, triggerErrorHaptic } from '../../../shared/utils/haptics.utils';
 
 export function useAgentDetailPresenter(agentId: string | null) {
+  const commentRef = useRef<ComponentRef<typeof TextInput> | null>(null);
   const [reviewRating, setReviewRating] = useState<number>(VALIDATION.REVIEW_RATING_MAX);
   const [reviewTitle, setReviewTitle] = useState('');
   const [reviewComment, setReviewComment] = useState('');
@@ -80,6 +82,8 @@ export function useAgentDetailPresenter(agentId: string | null) {
     reviewComment,
     reviewError,
     isSubmittingReview: submitReviewMutation.isPending,
+    commentRef,
+    onFocusComment: () => commentRef.current?.focus(),
     onSelectRating: setReviewRating,
     onReviewTitleChange: setReviewTitle,
     onReviewCommentChange: setReviewComment,

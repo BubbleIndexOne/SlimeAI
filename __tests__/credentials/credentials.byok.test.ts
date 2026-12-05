@@ -32,6 +32,16 @@ describe('3-Tier BYOK Storage & Security', () => {
       expect(store.hasKey('anthropic')).toBe(false);
       expect(store.hasNeedsAttention('anthropic')).toBe(false);
     });
+
+    it('clears only biometric-cached RAM keys on auto-lock without wiping manual session keys', () => {
+      const store = new SessionKeyStore();
+      store.setKey('anthropic', 'sk-ant-manual-session-1111');
+      store.setBiometricCachedKey('openai', 'sk-bio-cached-2222');
+
+      store.clearBiometricCachedKeys();
+      expect(store.hasKey('anthropic')).toBe(true);
+      expect(store.hasKey('openai')).toBe(false);
+    });
   });
 
   describe('LocalKeyVaultService (Hardware Keystore)', () => {
@@ -79,6 +89,24 @@ describe('3-Tier BYOK Storage & Security', () => {
 
       expect(read).toBeNull();
       expect(vault.getMetadata('google')).toBeNull();
+    });
+
+    it('falls back to standard non-biometric Keystore when device lacks biometric enrollment', async () => {
+      (SecureStore.canUseBiometricAuthentication as jest.Mock).mockReturnValueOnce(false);
+      (SecureStore.setItemAsync as jest.Mock).mockResolvedValue(undefined);
+      (SecureStore.deleteItemAsync as jest.Mock).mockResolvedValue(undefined);
+
+      const vault = new LocalKeyVaultService();
+      const meta = await vault.saveKey('openai', 'sk-proj-fallback-1234', 'sk-••••1234', true, null);
+
+      expect(meta.biometricLocked).toBe(false);
+      expect(SecureStore.setItemAsync).toHaveBeenCalledWith(
+        'slimeai_local_key_openai',
+        'sk-proj-fallback-1234',
+        expect.objectContaining({
+          keychainService: STORAGE_SERVICES.LOCAL_KEYS,
+        }),
+      );
     });
   });
 

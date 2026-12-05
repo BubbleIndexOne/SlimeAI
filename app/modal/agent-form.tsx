@@ -76,21 +76,29 @@ export default function AgentFormModalScreen(): React.JSX.Element {
           style={styles.input}
           placeholder="e.g. Research Assistant"
           placeholderTextColor={colors.TEXT_MUTED}
+          returnKeyType="next"
+          submitBehavior="submit"
+          onSubmitEditing={form.onFocusDescription}
           value={form.name}
           onChangeText={form.onNameChange}
         />
 
         <Text style={styles.label}>Role / Description</Text>
         <TextInput
+          ref={form.descriptionRef}
           style={styles.input}
           placeholder="Short 1-line description"
           placeholderTextColor={colors.TEXT_MUTED}
+          returnKeyType="next"
+          submitBehavior="submit"
+          onSubmitEditing={form.onFocusSystemPrompt}
           value={form.description}
           onChangeText={form.onDescriptionChange}
         />
 
         <Text style={styles.label}>Instructions</Text>
         <TextInput
+          ref={form.systemPromptRef}
           style={[styles.input, styles.textArea]}
           placeholder="How should this agent behave?"
           placeholderTextColor={colors.TEXT_MUTED}

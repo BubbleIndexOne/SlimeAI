@@ -1,7 +1,8 @@
 // src/features/marketplace/presenters/usePublishAgentPresenter.ts
 // Headless presenter for Publish Personal Agent to Marketplace modal page.
 
-import { useState, useCallback, useEffect } from 'react';
+import { useState, useCallback, useEffect, useRef, type ComponentRef } from 'react';
+import type { TextInput } from 'react-native';
 import { useRouter } from 'expo-router';
 import { usePublishAgentMutation } from '../hooks/useMarketplaceMutations';
 import { PublishAgentInputSchema } from '../schemas/marketplace.schemas';
@@ -14,6 +15,7 @@ type MarketplaceCategory = typeof MARKETPLACE_CATEGORIES[number];
 
 export function usePublishAgentPresenter(agentId?: string | null, onCloseProp?: () => void) {
   const router = useRouter();
+  const descriptionRef = useRef<ComponentRef<typeof TextInput> | null>(null);
   const { agents } = useAgentsList();
   const agent = agentId ? (agents.find((a) => a.id === agentId) ?? null) : null;
 
@@ -79,6 +81,8 @@ export function usePublishAgentPresenter(agentId?: string | null, onCloseProp?: 
     onRoleChange: setRole,
     onDescriptionChange: setDescription,
     onChangelogChange: setChangelog,
+    descriptionRef,
+    onFocusDescription: () => descriptionRef.current?.focus(),
     onSubmit,
   };
 }

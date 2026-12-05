@@ -31,6 +31,7 @@ export default function ExploreScreen(): React.JSX.Element {
           style={styles.searchInput}
           placeholder="Search marketplace agents..."
           placeholderTextColor={colors.TEXT_MUTED}
+          returnKeyType="search"
           value={p.searchQuery}
           onChangeText={p.onSearchChange}
           autoCapitalize="none"

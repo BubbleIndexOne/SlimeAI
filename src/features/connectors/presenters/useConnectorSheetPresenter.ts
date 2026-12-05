@@ -1,7 +1,8 @@
 // src/features/connectors/presenters/useConnectorSheetPresenter.ts
 // Headless presenters for Postgres & Slack connector configuration pages.
 
-import { useState, useCallback, useEffect } from 'react';
+import { useState, useCallback, useEffect, useRef, type ComponentRef } from 'react';
+import type { TextInput } from 'react-native';
 import { useRouter } from 'expo-router';
 import * as Clipboard from 'expo-clipboard';
 import {
@@ -18,6 +19,10 @@ import { triggerLightHaptic, triggerSuccessHaptic, triggerErrorHaptic } from '..
 
 export function usePostgresSheetPresenter(hasExistingProp?: boolean, onCloseProp?: () => void) {
   const router = useRouter();
+  const portRef = useRef<ComponentRef<typeof TextInput> | null>(null);
+  const databaseRef = useRef<ComponentRef<typeof TextInput> | null>(null);
+  const userRef = useRef<ComponentRef<typeof TextInput> | null>(null);
+  const passwordRef = useRef<ComponentRef<typeof TextInput> | null>(null);
   const [host, setHost] = useState('');
   const [port, setPort] = useState(String(MODAL_UX.POSTGRES_DEFAULT_PORT));
   const [database, setDatabase] = useState('');
@@ -119,6 +124,11 @@ export function usePostgresSheetPresenter(hasExistingProp?: boolean, onCloseProp
   return {
     host, port, database, user, password, ssl, showPassword, feedback, isBusy, hasExisting,
     preview: existing?.preview ?? null,
+    portRef, databaseRef, userRef, passwordRef,
+    onFocusPort: () => portRef.current?.focus(),
+    onFocusDatabase: () => databaseRef.current?.focus(),
+    onFocusUser: () => userRef.current?.focus(),
+    onFocusPassword: () => passwordRef.current?.focus(),
     onHostChange: setHost,
     onPortChange: setPort,
     onDatabaseChange: setDatabase,
@@ -135,6 +145,7 @@ export function usePostgresSheetPresenter(hasExistingProp?: boolean, onCloseProp
 
 export function useSlackSheetPresenter(hasExistingProp?: boolean, onCloseProp?: () => void) {
   const router = useRouter();
+  const signingSecretRef = useRef<ComponentRef<typeof TextInput> | null>(null);
   const [botToken, setBotToken] = useState('');
   const [signingSecret, setSigningSecret] = useState('');
   const [showToken, setShowToken] = useState(false);
@@ -221,6 +232,8 @@ export function useSlackSheetPresenter(hasExistingProp?: boolean, onCloseProp?: 
   return {
     botToken, signingSecret, showToken, feedback, isBusy, hasExisting,
     preview: existing?.preview ?? null,
+    signingSecretRef,
+    onFocusSigningSecret: () => signingSecretRef.current?.focus(),
     onBotTokenChange: setBotToken,
     onSigningSecretChange: setSigningSecret,
     onToggleShowToken: () => setShowToken((s) => !s),

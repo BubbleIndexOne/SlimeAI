@@ -89,6 +89,16 @@ export class LocalKeyVaultService {
     return new Map(this.metadataCache);
   }
 
+  public canUseBiometrics(): boolean {
+    try {
+      return typeof SecureStore.canUseBiometricAuthentication === 'function'
+        ? SecureStore.canUseBiometricAuthentication()
+        : false;
+    } catch {
+      return false;
+    }
+  }
+
   public async saveKey(
     provider: CredentialProvider,
     apiKey: string,
@@ -96,9 +106,10 @@ export class LocalKeyVaultService {
     biometricLocked: boolean,
     verifiedAt: string | null,
   ): Promise<LocalKeyMetadata> {
+    const useBiometrics = biometricLocked && this.canUseBiometrics();
     const trimmed = apiKey.trim();
-    const targetOpts = biometricLocked ? BIOMETRIC_OPTIONS : STANDARD_OPTIONS;
-    const otherOpts = biometricLocked ? STANDARD_OPTIONS : BIOMETRIC_OPTIONS;
+    const targetOpts = useBiometrics ? BIOMETRIC_OPTIONS : STANDARD_OPTIONS;
+    const otherOpts = useBiometrics ? STANDARD_OPTIONS : BIOMETRIC_OPTIONS;
 
     await SecureStore.setItemAsync(secretStorageKey(provider), trimmed, targetOpts);
     await SecureStore.deleteItemAsync(secretStorageKey(provider), otherOpts).catch(() => {});
@@ -106,7 +117,7 @@ export class LocalKeyVaultService {
     const meta: LocalKeyMetadata = {
       provider,
       preview,
-      biometricLocked,
+      biometricLocked: useBiometrics,
       verifiedAt,
       preferredMode: 'device',
     };

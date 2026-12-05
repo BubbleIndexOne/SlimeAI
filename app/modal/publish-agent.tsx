@@ -52,12 +52,16 @@ export default function PublishAgentModalScreen(): React.JSX.Element {
           style={styles.input}
           placeholder="e.g. Research Assistant"
           placeholderTextColor={colors.TEXT_MUTED}
+          returnKeyType="next"
+          submitBehavior="submit"
+          onSubmitEditing={p.onFocusDescription}
           value={p.role}
           onChangeText={p.onRoleChange}
         />
 
         <Text style={styles.label}>Description</Text>
         <TextInput
+          ref={p.descriptionRef}
           style={[styles.input, styles.textArea]}
           placeholder="What does this agent help users accomplish?"
           placeholderTextColor={colors.TEXT_MUTED}

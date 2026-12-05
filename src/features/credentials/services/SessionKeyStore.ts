@@ -5,6 +5,7 @@ import type { CredentialProvider } from '../schemas/credentials.schemas';
 
 export class SessionKeyStore {
   private keys = new Map<CredentialProvider, string>();
+  private biometricCached = new Set<CredentialProvider>();
   private needsAttention = new Set<CredentialProvider>();
   private listeners = new Set<() => void>();
 
@@ -42,15 +43,36 @@ export class SessionKeyStore {
     const trimmed = apiKey.trim();
     if (!trimmed) {
       this.keys.delete(provider);
+      this.biometricCached.delete(provider);
     } else {
       this.keys.set(provider, trimmed);
+      this.biometricCached.delete(provider);
       this.needsAttention.delete(provider);
     }
     this.notify();
   }
 
+  public setBiometricCachedKey(provider: CredentialProvider, apiKey: string): void {
+    const trimmed = apiKey.trim();
+    if (!trimmed) return;
+    this.keys.set(provider, trimmed);
+    this.biometricCached.add(provider);
+    this.needsAttention.delete(provider);
+    this.notify();
+  }
+
+  public clearBiometricCachedKeys(): void {
+    if (this.biometricCached.size === 0) return;
+    for (const provider of this.biometricCached) {
+      this.keys.delete(provider);
+    }
+    this.biometricCached.clear();
+    this.notify();
+  }
+
   public clearKey(provider: CredentialProvider): void {
     const deleted = this.keys.delete(provider);
+    this.biometricCached.delete(provider);
     const clearedFlag = this.needsAttention.delete(provider);
     if (deleted || clearedFlag) {
       this.notify();
@@ -75,8 +97,10 @@ export class SessionKeyStore {
   }
 
   public clearAll(): void {
-    const hadData = this.keys.size > 0 || this.needsAttention.size > 0;
+    const hadData =
+      this.keys.size > 0 || this.biometricCached.size > 0 || this.needsAttention.size > 0;
     this.keys.clear();
+    this.biometricCached.clear();
     this.needsAttention.clear();
     if (hadData) {
       this.notify();

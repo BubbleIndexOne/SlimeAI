@@ -1,7 +1,8 @@
 // src/features/auth/presenters/useLoginPresenter.ts
 // All login screen state, validation, navigation, and submission logic.
 
-import { useState, useCallback } from 'react';
+import { useState, useCallback, useRef, type ComponentRef } from 'react';
+import type { TextInput } from 'react-native';
 import { useRouter } from 'expo-router';
 import { useLoginMutation } from '../hooks/useAuthMutations';
 import { LoginSchema } from '../schemas/auth.schemas';
@@ -11,18 +12,24 @@ import { triggerLightHaptic, triggerSuccessHaptic, triggerErrorHaptic } from '..
 export interface UseLoginPresenterResult {
   email: string;
   password: string;
+  showPassword: boolean;
+  passwordRef: React.RefObject<ComponentRef<typeof TextInput> | null>;
   isSubmitting: boolean;
   errorMessage: string | null;
   canSubmit: boolean;
   onEmailChange: (val: string) => void;
   onPasswordChange: (val: string) => void;
+  onToggleShowPassword: () => void;
+  onFocusPassword: () => void;
   onSubmit: () => Promise<void>;
 }
 
 export function useLoginPresenter(): UseLoginPresenterResult {
   const router = useRouter();
+  const passwordRef = useRef<ComponentRef<typeof TextInput> | null>(null);
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
   const loginMutation = useLoginMutation();
@@ -59,14 +66,27 @@ export function useLoginPresenter(): UseLoginPresenterResult {
     }
   }, [email, password, loginMutation, router]);
 
+  const onFocusPassword = useCallback(() => {
+    passwordRef.current?.focus();
+  }, []);
+
+  const onToggleShowPassword = useCallback(() => {
+    triggerLightHaptic();
+    setShowPassword((prev) => !prev);
+  }, []);
+
   return {
     email,
     password,
+    showPassword,
+    passwordRef,
     isSubmitting: loginMutation.isPending,
     errorMessage,
     canSubmit,
     onEmailChange,
     onPasswordChange,
+    onToggleShowPassword,
+    onFocusPassword,
     onSubmit,
   };
 }

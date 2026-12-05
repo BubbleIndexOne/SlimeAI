@@ -61,10 +61,13 @@ export function ConnectorBottomSheet({
             signingSecret={slack.signingSecret}
             showToken={slack.showToken}
             feedback={slack.feedback}
+            signingSecretRef={slack.signingSecretRef}
+            onFocusSigningSecret={slack.onFocusSigningSecret}
             onBotTokenChange={slack.onBotTokenChange}
             onSigningSecretChange={slack.onSigningSecretChange}
             onToggleShowToken={slack.onToggleShowToken}
             onSmartPasteToken={slack.onSmartPasteToken}
+            onSubmit={slack.onSave}
           />
         ) : (
           <PostgresConnectorForm
@@ -76,6 +79,14 @@ export function ConnectorBottomSheet({
             ssl={pg.ssl}
             showPassword={pg.showPassword}
             feedback={pg.feedback}
+            portRef={pg.portRef}
+            databaseRef={pg.databaseRef}
+            userRef={pg.userRef}
+            passwordRef={pg.passwordRef}
+            onFocusPort={pg.onFocusPort}
+            onFocusDatabase={pg.onFocusDatabase}
+            onFocusUser={pg.onFocusUser}
+            onFocusPassword={pg.onFocusPassword}
             onHostChange={pg.onHostChange}
             onPortChange={pg.onPortChange}
             onDatabaseChange={pg.onDatabaseChange}
@@ -84,6 +95,7 @@ export function ConnectorBottomSheet({
             onToggleSsl={pg.onToggleSsl}
             onToggleShowPassword={pg.onToggleShowPassword}
             onSmartPasteUrl={pg.onSmartPasteUrl}
+            onSubmit={pg.onSave}
           />
         )}
 

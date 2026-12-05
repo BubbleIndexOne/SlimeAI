@@ -105,6 +105,8 @@ export function ApiKeyBottomSheet({
             spellCheck={false}
             textContentType="none"
             autoComplete="off"
+            returnKeyType="done"
+            onSubmitEditing={p.onSaveAndVerify}
             value={p.apiKey}
             onChangeText={p.onApiKeyChange}
           />
@@ -121,11 +123,16 @@ export function ApiKeyBottomSheet({
           <View style={styles.switchRow}>
             <View style={styles.flex}>
               <Text style={styles.switchTitle}>Biometric / Passcode Lock</Text>
-              <Text style={styles.switchSub}>Require device authentication to decrypt key</Text>
+              <Text style={styles.switchSub}>
+                {p.biometricAvailable
+                  ? 'Require device authentication to decrypt key'
+                  : 'Unavailable — enroll biometrics in device settings to enable'}
+              </Text>
             </View>
             <Switch
               value={p.biometricLocked}
               onValueChange={p.onToggleBiometric}
+              disabled={!p.biometricAvailable}
               trackColor={{ false: colors.BORDER, true: colors.PRIMARY }}
             />
           </View>

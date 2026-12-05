@@ -44,6 +44,7 @@ export function NewChatAgentSheet({ sheetRef, onPickAgent }: NewChatAgentSheetPr
           style={styles.searchInput}
           placeholder="Search agents..."
           placeholderTextColor={colors.TEXT_MUTED}
+          returnKeyType="search"
           value={p.searchQuery}
           onChangeText={p.onSearchChange}
           autoCapitalize="none"

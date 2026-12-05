@@ -42,6 +42,8 @@ export function ProfileBottomSheet({ sheetRef, onClose }: ProfileBottomSheetProp
           style={styles.input}
           placeholder="Your name"
           placeholderTextColor={colors.TEXT_MUTED}
+          returnKeyType="done"
+          onSubmitEditing={p.onSave}
           value={p.displayName}
           onChangeText={p.onChangeDisplayName}
         />

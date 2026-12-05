@@ -14,9 +14,11 @@ import { QueryProvider } from '../src/providers/QueryProvider';
 import { AuthProvider } from '../src/providers/AuthProvider';
 import { BlurTargetProvider, useBlurTarget } from '../src/providers/BlurTargetProvider';
 import { ThemeProvider, useTheme, useThemedStyles } from '../src/providers/ThemeProvider';
+import { useSessionAutoLock } from '../src/features/credentials/hooks/useSessionAutoLock';
 import type { ThemePalette } from '../src/shared/constants/theme.constants';
 
 function ThemedRootShell(): React.JSX.Element {
+  useSessionAutoLock();
   const { colors, isDark } = useTheme();
   const styles = useThemedStyles(createStyles);
   const blurTargetRef = useBlurTarget();
