@@ -122,6 +122,29 @@ SlimeAI/
    - **iOS**: `npm run ios`
    - **Web**: `npm run web`
 
+### One-Command Windows Android Dev Launcher (`start-dev.ps1`)
+
+On Windows with a USB-connected Android device, [`start-dev.ps1`](./start-dev.ps1) automates the full dev-server and ADB setup in one command without manual cleanup or separate port-forwarding terminals:
+
+```powershell
+powershell -NoProfile -ExecutionPolicy Bypass -File .\start-dev.ps1
+```
+
+**What it does automatically:**
+- Adds `Node.js` and Android SDK `platform-tools` (`adb`) to `PATH` if missing.
+- Stops any stale listener holding Metro port `8081` so Expo starts without interactive prompts.
+- Starts/verifies the ADB daemon, checks attached USB devices, and warns if a device is `unauthorized` or `offline`.
+- Sets up `adb reverse tcp:8081 tcp:8081` and runs a 10-second keepalive watchdog so USB port forwarding does not drop mid-bundle.
+- Waits for Metro (`/status`) to become ready, then relaunches `com.slimeai.consumer.dev` on the connected device.
+
+**Optional flags:**
+- `-Clear` — clear Metro bundler cache (`npx expo start --clear`)
+- `-ResetAdb` — restart the ADB server (`adb kill-server` + `adb start-server`)
+- `-WaitForDevice` — block until an Android device is connected
+- `-NoLaunch` — keep Metro + `adb reverse` active without force-stopping/relaunching the app
+- `-Install` — install `android/app/build/outputs/apk/debug/app-debug.apk` (or run `npx expo run:android` if missing) before starting
+- `-Package <id>` / `-Port <n>` / `-Serial <id>` — override target package, Metro port, or device serial
+
 ---
 
 ## 🧪 Testing & Quality Assurance

@@ -43,6 +43,5 @@ yarn-error.*
 # TODO
 /TODO
 
-# local dev scripts
-/start-dev.ps1
+# local scripts
 *.local.ps1
