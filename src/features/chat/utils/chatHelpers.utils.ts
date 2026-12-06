@@ -7,7 +7,7 @@ import { ApiError } from '../../../shared/domain/ApiError';
 import { buildLlmRequestSpec, type LlmProxyProvider } from './sseParser.utils';
 import { directProviderClient } from '../../credentials/services/DirectProviderClient';
 import type { ResolvedCredential } from '../../credentials/services/CredentialResolver';
-import type { ChatMessage, ChatDisplayMessage, ChatSessionDetail } from '../schemas/chats.schemas';
+import type { ChatMessage, ChatDisplayMessage, ChatSessionDetail, ChatToolCall } from '../schemas/chats.schemas';
 
 export function buildLocalUserTurn(chatId: string, content: string): ChatDisplayMessage {
   return {
@@ -36,10 +36,24 @@ export function attachTurnError(
   };
 }
 
+export function buildAssistantErrorTurn(
+  chatId: string,
+  partialText: string,
+  heading: string,
+  detail: string,
+): ChatDisplayMessage {
+  return {
+    ...attachTurnError(buildLocalUserTurn(chatId, partialText), heading, detail),
+    id: `local-err-${Date.now()}`,
+    role: 'assistant',
+  };
+}
+
 export function buildStreamingAssistantTurn(
   chatId: string,
   content: string,
   statusLabel: string,
+  toolCalls: ChatToolCall[] = [],
 ): ChatDisplayMessage {
   return {
     id: 'streaming-assistant-turn',
@@ -47,7 +61,7 @@ export function buildStreamingAssistantTurn(
     role: 'assistant',
     content,
     status_label: statusLabel,
-    tool_calls: [],
+    tool_calls: toolCalls,
     error: null,
     created_at: new Date().toISOString(),
   };
@@ -125,6 +139,7 @@ export function buildStreamTransport(
   modelId: string,
   systemPrompt: string,
   history: ReadonlyArray<Pick<ChatMessage, 'role' | 'content'>>,
+  modelParams?: Record<string, unknown>,
 ) {
   if (resolvedCred.mode === 'session' || resolvedCred.mode === 'device') {
     const direct = directProviderClient.buildDirectStreamTarget(
@@ -133,9 +148,10 @@ export function buildStreamTransport(
       systemPrompt,
       history,
       resolvedCred.apiKey,
+      modelParams,
     );
     return { directUrl: direct.url, directHeaders: direct.headers, body: direct.body };
   }
-  const spec = buildLlmRequestSpec(provider, modelId, systemPrompt, history);
+  const spec = buildLlmRequestSpec(provider, modelId, systemPrompt, history, modelParams);
   return { path: spec.path, body: spec.body };
 }

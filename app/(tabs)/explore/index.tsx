@@ -92,6 +92,7 @@ export default function ExploreScreen(): React.JSX.Element {
         sheetRef={p.connectorConfigSheetRef}
         connectorType={p.activeConnectorType}
         onClose={p.onCloseConnectorConfigSheet}
+        onDismiss={p.onDismissConnectorConfigSheet}
       />
     </SafeAreaView>
   );

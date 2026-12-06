@@ -14,9 +14,9 @@ import { useLocalCredentials } from '../hooks/useLocalCredentials';
 import { sessionKeyStore } from '../services/SessionKeyStore';
 import { localKeyVaultService } from '../services/LocalKeyVaultService';
 import { directProviderClient } from '../services/DirectProviderClient';
+import { providerRegistry } from '../services/ProviderRegistry';
 import { SaveModelCredentialSchema, type CredentialProvider } from '../schemas/credentials.schemas';
-import { MODAL_UX, type KeyStorageMode } from '../../../shared/constants/constants';
-import { KEY_FORMAT_HINTS, PROVIDER_LABELS } from '../../../shared/constants/models.constants';
+import { KEY_STORAGE_MODES, MODAL_UX, type KeyStorageMode } from '../../../shared/constants/constants';
 import { ApiError } from '../../../shared/domain/ApiError';
 import {
   triggerLightHaptic,
@@ -82,10 +82,14 @@ export function useApiKeySheetPresenter(
     router.back();
   }, [onCloseProp, router]);
 
+  const providerConfig = provider ? providerRegistry.getProvider(provider) : null;
+  const availableModes = providerConfig && !providerConfig.supportsAccountVault
+    ? (['session', 'device'] as const)
+    : KEY_STORAGE_MODES;
   const isBusy =
     localBusy || saveMutation.isPending || deleteMutation.isPending || testMutation.isPending;
-  const formatHint = provider ? KEY_FORMAT_HINTS[provider] : '';
-  const providerLabel = provider ? PROVIDER_LABELS[provider] : 'AI Provider';
+  const formatHint = providerConfig?.keyHint ?? '';
+  const providerLabel = providerConfig?.label ?? provider ?? 'AI Provider';
 
   const securityNote =
     storageMode === 'session'
@@ -264,6 +268,7 @@ export function useApiKeySheetPresenter(
     apiKey,
     showKey,
     storageMode,
+    availableModes,
     biometricAvailable,
     biometricLocked,
     verifyBeforeSave,

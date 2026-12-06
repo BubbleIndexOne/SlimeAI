@@ -23,6 +23,7 @@ export const STORAGE_SERVICES = {
   LOCAL_KEYS: 'slimeai.vault.apikeys.v1',
   LOCAL_KEYS_BIO: 'slimeai.vault.apikeys.bio.v1',
   KEY_METADATA: 'slimeai.vault.keymeta.v1',
+  CUSTOM_PROVIDERS: 'slimeai.registry.custom_providers.v1',
 } as const;
 
 export const KEY_STORAGE_MODES = ['session', 'device', 'vault'] as const;
@@ -109,7 +110,7 @@ export const LIVING_AVATAR = {
 
 export const MODEL_PROVIDERS = ['google', 'openai', 'anthropic', 'deepseek'] as const;
 
-export const CREDENTIAL_PROVIDERS = ['anthropic', 'openai', 'google'] as const;
+export const CREDENTIAL_PROVIDERS = ['anthropic', 'openai', 'google', 'deepseek'] as const;
 
 export const CONNECTOR_TYPES = ['postgres', 'slack'] as const;
 

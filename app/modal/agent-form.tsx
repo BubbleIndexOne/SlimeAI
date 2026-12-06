@@ -9,8 +9,7 @@ import { BlobbieAvatar } from '../../src/shared/components/BlobbieAvatar';
 import { ErrorBanner } from '../../src/shared/components/ErrorBanner';
 import { useAgentFormPresenter } from '../../src/features/agents/presenters/useAgentFormPresenter';
 import { useTheme, useThemedStyles } from '../../src/providers/ThemeProvider';
-import { MODEL_PROVIDERS, CONNECTOR_TYPES } from '../../src/shared/constants/constants';
-import { PROVIDER_LABELS } from '../../src/shared/constants/models.constants';
+import { CONNECTOR_TYPES } from '../../src/shared/constants/constants';
 import {
   SPACING,
   RADII,
@@ -111,14 +110,14 @@ export default function AgentFormModalScreen(): React.JSX.Element {
       <View style={styles.card}>
         <Text style={styles.label}>AI Provider</Text>
         <View style={styles.chipRow}>
-          {MODEL_PROVIDERS.map((p) => (
+          {form.availableProviders.map((prov) => (
             <TouchableOpacity
-              key={p}
-              style={[styles.chip, form.provider === p && styles.chipActive]}
-              onPress={() => form.onSelectProvider(p)}
+              key={prov.id}
+              style={[styles.chip, form.provider === prov.id && styles.chipActive]}
+              onPress={() => form.onSelectProvider(prov.id)}
             >
-              <Text style={[styles.chipText, form.provider === p && styles.chipTextActive]}>
-                {PROVIDER_LABELS[p]}
+              <Text style={[styles.chipText, form.provider === prov.id && styles.chipTextActive]}>
+                {prov.label}
               </Text>
             </TouchableOpacity>
           ))}
@@ -138,6 +137,15 @@ export default function AgentFormModalScreen(): React.JSX.Element {
             </TouchableOpacity>
           ))}
         </View>
+        <TextInput
+          style={styles.input}
+          placeholder="Or type custom model ID"
+          placeholderTextColor={colors.TEXT_MUTED}
+          autoCapitalize="none"
+          autoCorrect={false}
+          value={form.modelId}
+          onChangeText={form.onModelIdChange}
+        />
 
         <Text style={styles.label}>Connectors</Text>
         <View style={styles.chipRowLast}>

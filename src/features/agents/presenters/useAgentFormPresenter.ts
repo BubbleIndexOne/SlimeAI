@@ -12,10 +12,10 @@ import {
 } from '../schemas/agents.schemas';
 import { useAgentsList } from '../hooks/useAgentsList';
 import { useCreateAgentMutation, useUpdateAgentMutation } from '../hooks/useAgentMutations';
+import { providerRegistry } from '../../credentials/services/ProviderRegistry';
 import {
   DEFAULT_AGENT_MODEL,
   DEFAULT_BLOBBIE_CONFIG,
-  SUPPORTED_MODELS_BY_PROVIDER,
   type SupportedProvider,
 } from '../../../shared/constants/models.constants';
 import { createRandomBlobbieConfig } from '../../../shared/utils/blobbie.utils';
@@ -42,6 +42,12 @@ export function useAgentFormPresenter(
   const [avatar, setAvatar] = useState<BlobbieConfig>(DEFAULT_BLOBBIE_CONFIG);
   const [connectors, setConnectors] = useState<Array<'postgres' | 'slack'>>([]);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const [, setRegistryTick] = useState(0);
+
+  useEffect(() => {
+    void providerRegistry.hydrate();
+    return providerRegistry.subscribe(() => setRegistryTick((t) => t + 1));
+  }, []);
 
   const createMutation = useCreateAgentMutation();
   const updateMutation = useUpdateAgentMutation();
@@ -59,7 +65,7 @@ export function useAgentFormPresenter(
       setName(editingAgent.name);
       setDescription(editingAgent.description);
       setSystemPrompt(editingAgent.system_prompt);
-      const validProvider = (editingAgent.model_provider in SUPPORTED_MODELS_BY_PROVIDER
+      const validProvider = (providerRegistry.getProvider(editingAgent.model_provider)
         ? editingAgent.model_provider
         : DEFAULT_AGENT_MODEL.PROVIDER) as SupportedProvider;
       setProvider(validProvider);
@@ -80,12 +86,13 @@ export function useAgentFormPresenter(
 
   const isSubmitting = createMutation.isPending || updateMutation.isPending;
   const isEditMode = editingAgent !== null;
-  const availableModels = SUPPORTED_MODELS_BY_PROVIDER[provider];
+  const availableProviders = providerRegistry.listProviders();
+  const availableModels = providerRegistry.getModelsForProvider(provider);
 
   const onSelectProvider = useCallback((nextProvider: SupportedProvider) => {
     triggerLightHaptic();
     setProvider(nextProvider);
-    const defaultModel = SUPPORTED_MODELS_BY_PROVIDER[nextProvider][0]?.id ?? '';
+    const defaultModel = providerRegistry.getModelsForProvider(nextProvider)[0]?.id ?? '';
     setModelId(defaultModel);
   }, []);
 
@@ -153,6 +160,7 @@ export function useAgentFormPresenter(
     modelId,
     avatar,
     connectors,
+    availableProviders,
     availableModels,
     isEditMode,
     isSubmitting,

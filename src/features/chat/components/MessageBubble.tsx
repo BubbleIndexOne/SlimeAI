@@ -6,6 +6,7 @@ import { View, Text, TouchableOpacity, ActivityIndicator, StyleSheet } from 'rea
 import { Ionicons } from '@expo/vector-icons';
 import type { ChatDisplayMessage } from '../schemas/chats.schemas';
 import { ToolCallGroupPill } from './ToolCallGroupPill';
+import { MarkdownContent } from './MarkdownContent';
 import { useTheme, useThemedStyles } from '../../../providers/ThemeProvider';
 import { CHAT_UX } from '../../../shared/constants/constants';
 import { SPACING, RADII, type ThemePalette } from '../../../shared/constants/theme.constants';
@@ -42,9 +43,7 @@ export const MessageBubble = React.memo(function MessageBubble({
               </View>
             </View>
           ) : (
-            <Text style={[styles.text, isUser ? styles.textUser : styles.textAssistant]} selectable>
-              {message.content}
-            </Text>
+            <MarkdownContent content={message.content} isUser={isUser} />
           )}
 
           {message.tool_calls.length > 0 ? (

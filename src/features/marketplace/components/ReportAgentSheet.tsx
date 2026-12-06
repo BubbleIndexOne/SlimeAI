@@ -23,7 +23,7 @@ export function ReportAgentSheet({ sheetRef, agentId, onClose }: ReportAgentShee
   const styles = useThemedStyles(createStyles);
 
   return (
-    <AppBottomSheet sheetRef={sheetRef} snapPoints={[...SHEET_SNAP_POINTS.REPORT_AGENT]}>
+    <AppBottomSheet sheetRef={sheetRef} snapPoints={SHEET_SNAP_POINTS.REPORT_AGENT}>
       <BottomSheetScrollView contentContainerStyle={styles.content}>
         <Text style={styles.title}>Report Agent</Text>
         {p.errorMessage ? <ErrorBanner message={p.errorMessage} /> : null}

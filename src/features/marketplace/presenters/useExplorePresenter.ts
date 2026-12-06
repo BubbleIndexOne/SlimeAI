@@ -112,11 +112,16 @@ export function useExplorePresenter() {
     const first = postInstallResult?.needs_connector_setup[0];
     const type = first?.connector_type === 'slack' ? 'slack' : 'postgres';
     setActiveConnectorType(type);
-    connectorConfigSheetRef.current?.present();
+    requestAnimationFrame(() => {
+      connectorConfigSheetRef.current?.present();
+    });
   }, [postInstallResult]);
 
   const onCloseConnectorConfigSheet = useCallback(() => {
     connectorConfigSheetRef.current?.dismiss();
+  }, []);
+
+  const onDismissConnectorConfigSheet = useCallback(() => {
     setActiveConnectorType(null);
   }, []);
 
@@ -147,6 +152,7 @@ export function useExplorePresenter() {
     onChatAfterConnectorPrompt,
     onGoToConnectorSettings,
     onCloseConnectorConfigSheet,
+    onDismissConnectorConfigSheet,
     onLoadMore,
     onRefresh: refetch,
   };

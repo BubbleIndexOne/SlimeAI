@@ -7,11 +7,11 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { useSettingsPresenter } from '../../../src/features/settings/presenters/useSettingsPresenter';
 import { ApiKeyBottomSheet } from '../../../src/features/credentials/components/ApiKeyBottomSheet';
+import { CustomProviderSheet } from '../../../src/features/credentials/components/CustomProviderSheet';
 import { ConnectorBottomSheet } from '../../../src/features/connectors/components/ConnectorBottomSheet';
 import { ProfileBottomSheet } from '../../../src/features/settings/components/ProfileBottomSheet';
 import { useTheme, useThemedStyles } from '../../../src/providers/ThemeProvider';
-import { CREDENTIAL_PROVIDERS, USER_THEMES } from '../../../src/shared/constants/constants';
-import { PROVIDER_LABELS } from '../../../src/shared/constants/models.constants';
+import { USER_THEMES } from '../../../src/shared/constants/constants';
 import { SPACING, RADII, type ThemePalette } from '../../../src/shared/constants/theme.constants';
 
 export default function SettingsScreen(): React.JSX.Element {
@@ -58,21 +58,28 @@ export default function SettingsScreen(): React.JSX.Element {
 
         <Text style={styles.sectionTitle}>AI Provider API Keys</Text>
         <View style={styles.groupCard}>
-          {CREDENTIAL_PROVIDERS.map((provider, idx) => {
-            const summary = p.getProviderKeySummary(provider);
-            const isLast = idx === CREDENTIAL_PROVIDERS.length - 1;
+          {p.providers.map((cfg) => {
+            const summary = p.getProviderKeySummary(cfg.id);
             return (
               <TouchableOpacity
-                key={provider}
-                style={[styles.row, isLast && styles.rowLast]}
-                onPress={() => p.onOpenApiKeySheet(provider)}
+                key={cfg.id}
+                style={styles.row}
+                onPress={() => p.onOpenApiKeySheet(cfg.id)}
+                onLongPress={
+                  cfg.isCustom
+                    ? () => p.onRemoveCustomProvider(cfg.id, cfg.label)
+                    : undefined
+                }
                 activeOpacity={0.8}
               >
                 <View style={styles.rowIconTile}>
                   <Ionicons name="key-outline" size={17} color={colors.PRIMARY} />
                 </View>
                 <View style={styles.flex}>
-                  <Text style={styles.rowTitle}>{PROVIDER_LABELS[provider]}</Text>
+                  <Text style={styles.rowTitle}>
+                    {cfg.label}
+                    {cfg.isCustom ? ' · Custom' : ''}
+                  </Text>
                   <Text style={styles.rowSub}>{summary.subtitle}</Text>
                 </View>
                 <Ionicons
@@ -95,6 +102,20 @@ export default function SettingsScreen(): React.JSX.Element {
               </TouchableOpacity>
             );
           })}
+          <TouchableOpacity
+            style={[styles.row, styles.rowLast]}
+            onPress={p.onOpenCustomProviderSheet}
+            activeOpacity={0.8}
+          >
+            <View style={styles.rowIconTile}>
+              <Ionicons name="add-circle-outline" size={18} color={colors.PRIMARY} />
+            </View>
+            <View style={styles.flex}>
+              <Text style={styles.rowTitle}>Add Custom Provider</Text>
+              <Text style={styles.rowSub}>Ollama, OpenRouter, vLLM, or compatible endpoint</Text>
+            </View>
+            <Ionicons name="chevron-forward" size={17} color={colors.TEXT_MUTED} />
+          </TouchableOpacity>
         </View>
 
         <Text style={styles.sectionTitle}>External Connectors</Text>
@@ -137,6 +158,10 @@ export default function SettingsScreen(): React.JSX.Element {
         provider={p.activeApiKeyProvider}
         onClose={p.onCloseApiKeySheet}
         onDismiss={p.onDismissApiKeySheet}
+      />
+      <CustomProviderSheet
+        sheetRef={p.customProviderSheetRef}
+        onClose={p.onCloseCustomProviderSheet}
       />
       <ConnectorBottomSheet
         sheetRef={p.connectorSheetRef}

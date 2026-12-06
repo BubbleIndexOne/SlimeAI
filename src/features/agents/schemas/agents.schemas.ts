@@ -3,8 +3,9 @@
 
 import { z } from 'zod';
 import {
-  MODEL_PROVIDERS, CONNECTOR_TYPES, VALIDATION, BLOBBIE,
+  CONNECTOR_TYPES, VALIDATION, BLOBBIE,
 } from '../../../shared/constants/constants';
+import { ProviderIdSchema } from '../../credentials/schemas/credentials.schemas';
 
 export const BlobbieConfigSchema = z.object({
   sides: z.union([z.literal(0), z.literal(3), z.literal(4), z.literal(5), z.literal(6)]),
@@ -58,7 +59,7 @@ export const CreateAgentRequestSchema = z.object({
   name: z.string().min(1).max(VALIDATION.AGENT_NAME_MAX),
   description: z.string().max(VALIDATION.AGENT_DESC_MAX).optional(),
   system_prompt: z.string().optional(),
-  model_provider: z.enum(MODEL_PROVIDERS).optional(),
+  model_provider: ProviderIdSchema.optional(),
   model_id: z.string().optional(),
   model_params: z.record(z.string(), z.unknown()).optional(),
   avatar: BlobbieConfigSchema.optional(),
@@ -69,7 +70,7 @@ export const UpdateAgentRequestSchema = z.object({
   name: z.string().min(1).max(VALIDATION.AGENT_NAME_MAX).optional(),
   description: z.string().max(VALIDATION.AGENT_DESC_MAX).optional(),
   system_prompt: z.string().optional(),
-  model_provider: z.enum(MODEL_PROVIDERS).optional(),
+  model_provider: ProviderIdSchema.optional(),
   model_id: z.string().optional(),
   model_params: z.record(z.string(), z.unknown()).optional(),
   avatar: BlobbieConfigSchema.optional(),

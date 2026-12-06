@@ -21,13 +21,8 @@ import type { CredentialProvider } from '../../credentials/schemas/credentials.s
 import type { ChatDisplayMessage } from '../schemas/chats.schemas';
 import { normalizeProxyProvider, type LlmProxyProvider } from '../utils/sseParser.utils';
 import {
-  attachTurnError,
-  buildEmptyChatDetail,
-  buildInitialChatTitle,
-  buildLocalUserTurn,
-  buildStreamTransport,
-  buildStreamingAssistantTurn,
-  extractCreatedChatId,
+  attachTurnError, buildAssistantErrorTurn, buildEmptyChatDetail, buildInitialChatTitle,
+  buildLocalUserTurn, buildStreamTransport, buildStreamingAssistantTurn, extractCreatedChatId,
   formatChatErrorDetail,
 } from '../utils/chatHelpers.utils';
 import { QUERY_KEYS, CHAT_SCROLL, CHAT_UX } from '../../../shared/constants/constants';
@@ -63,7 +58,7 @@ export function useChatScreenPresenter() {
 
   const { chat, messages, isLoading, isError, refetch } = useChatSession(resolvedChatId);
   const addMessagesMutation = useAddMessagesMutation(resolvedChatId);
-  const { isStreaming, streamingText, streamError, clearStreamError, startStream, stopStream } = useSseStream();
+  const { isStreaming, streamingText, streamingToolCalls, streamError, clearStreamError, startStream, stopStream } = useSseStream();
   const { credentials } = useCredentialsList();
   const { hasSessionKey, getDeviceMeta, hasNeedsAttention } = useLocalCredentials();
 
@@ -91,8 +86,8 @@ export function useChatScreenPresenter() {
   const invertedMessages = useMemo<ChatDisplayMessage[]>(() => {
     const reversed = [...messages, ...localTurns].reverse();
     if (!isWaitingForReply && !isStreaming) return reversed;
-    return [buildStreamingAssistantTurn(resolvedChatId, streamingText, statusMessage), ...reversed];
-  }, [messages, localTurns, isWaitingForReply, isStreaming, streamingText, statusMessage, resolvedChatId]);
+    return [buildStreamingAssistantTurn(resolvedChatId, streamingText, statusMessage, streamingToolCalls), ...reversed];
+  }, [messages, localTurns, isWaitingForReply, isStreaming, streamingText, statusMessage, streamingToolCalls, resolvedChatId]);
 
   const onScroll = useCallback((event: NativeSyntheticEvent<NativeScrollEvent>) => {
     setIsScrolledUp(event.nativeEvent.contentOffset.y > CHAT_SCROLL.SCROLL_UP_THRESHOLD_PX);
@@ -114,13 +109,9 @@ export function useChatScreenPresenter() {
     });
   }, [rejectedProvider, missingProvider, proxyProvider]);
 
-  const onCloseKeySheet = useCallback(() => {
-    apiKeySheetRef.current?.dismiss();
-  }, []);
-
-  const onDismissKeySheet = useCallback(() => {
-    setActiveKeyProvider(null);
-  }, []);
+  const onCloseKeySheet = useCallback(() => apiKeySheetRef.current?.dismiss(), []);
+  const onDismissKeySheet = useCallback(() => setActiveKeyProvider(null), []);
+  const onBack = useCallback(() => router.back(), [router]);
 
   const onOpenAgentSwitch = useCallback(() => {
     if (!isDraftMode) return;
@@ -176,7 +167,13 @@ export function useChatScreenPresenter() {
     }
 
     setIsSending(false);
-    if (!agent || !proxyProvider) return;
+    if (!agent) return;
+    if (!proxyProvider) {
+      triggerErrorHaptic();
+      const msg = `Provider "${agent.model_provider}" is not registered. Add it in Settings → Add Custom Provider.`;
+      setLocalTurns((p) => [...p, buildAssistantErrorTurn(activeChatId, '', CHAT_UX.STREAM_ERROR_HEADING, msg)]);
+      return;
+    }
     const resolvedCred = await credentialResolver.resolveForExecution(proxyProvider, credentials);
     if (resolvedCred.status === 'missing') {
       setMissingProvider(proxyProvider);
@@ -186,11 +183,7 @@ export function useChatScreenPresenter() {
     const historyInput = [...messages, { role: 'user' as const, content: trimmed }];
     const persistedChatId = activeChatId;
     const transport = buildStreamTransport(
-      resolvedCred,
-      proxyProvider,
-      agent.model_id,
-      agent.system_prompt,
-      historyInput,
+      resolvedCred, proxyProvider, agent.model_id, agent.system_prompt, historyInput, agent.model_params,
     );
 
     setMissingProvider(null);
@@ -199,9 +192,12 @@ export function useChatScreenPresenter() {
     await startStream({
       ...transport,
       provider: proxyProvider,
-      onFinish: async (finalText) => {
-        if (finalText.trim()) {
-          await addMessagesMutation.mutateAsync([{ role: 'assistant', content: finalText, targetChatId: persistedChatId }]);
+      attachedTools: agent.attached_tools,
+      onFinish: async (finalText, toolCalls) => {
+        if (finalText.trim() || toolCalls.length > 0) {
+          await addMessagesMutation.mutateAsync([
+            { role: 'assistant', content: finalText, tool_calls: toolCalls, targetChatId: persistedChatId },
+          ]);
         }
       },
       onMissingKey: (provider) => setMissingProvider(provider),
@@ -213,8 +209,7 @@ export function useChatScreenPresenter() {
       onStreamError: (error, partialText) => {
         triggerErrorHaptic();
         const detail = formatChatErrorDetail(error, persistedChatId);
-        const errTurn = attachTurnError(buildLocalUserTurn(persistedChatId, partialText || ''), CHAT_UX.STREAM_ERROR_HEADING, detail);
-        setLocalTurns((prev) => [...prev, { ...errTurn, id: `local-stream-err-${Date.now()}`, role: 'assistant' }]);
+        setLocalTurns((p) => [...p, buildAssistantErrorTurn(persistedChatId, partialText || '', CHAT_UX.STREAM_ERROR_HEADING, detail)]);
       },
     });
   }, [isStreaming, isSending, resolvedChatId, resolvedAgentId, queryClient, router, clearStreamError, addMessagesMutation, agent, proxyProvider, credentials, messages, startStream]);
@@ -248,10 +243,6 @@ export function useChatScreenPresenter() {
       : [{ text: 'OK', style: 'cancel' as const }];
     Alert.alert(heading, detail, buttons);
   }, [sendMessageText]);
-
-  const onBack = useCallback(() => {
-    router.back();
-  }, [router]);
 
   return {
     chat,

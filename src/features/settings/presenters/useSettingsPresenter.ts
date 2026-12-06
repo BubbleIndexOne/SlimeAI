@@ -11,6 +11,9 @@ import { useLogoutMutation } from '../../auth/hooks/useAuthMutations';
 import { useUpdateSettingsMutation } from '../hooks/useUserSettings';
 import { useCredentialsList } from '../../credentials/hooks/useCredentialsList';
 import { useLocalCredentials } from '../../credentials/hooks/useLocalCredentials';
+import { providerRegistry } from '../../credentials/services/ProviderRegistry';
+import { localKeyVaultService } from '../../credentials/services/LocalKeyVaultService';
+import { sessionKeyStore } from '../../credentials/services/SessionKeyStore';
 import { useConnectorsList } from '../../connectors/hooks/useConnectorsList';
 import type { CredentialProvider, ModelCredentialItem } from '../../credentials/schemas/credentials.schemas';
 import type { ConnectorItem } from '../../connectors/schemas/connectors.schemas';
@@ -35,6 +38,7 @@ export function useSettingsPresenter() {
   );
 
   const apiKeySheetRef = useRef<BottomSheetModal>(null);
+  const customProviderSheetRef = useRef<BottomSheetModal>(null);
   const connectorSheetRef = useRef<BottomSheetModal>(null);
   const profileSheetRef = useRef<BottomSheetModal>(null);
 
@@ -114,6 +118,30 @@ export function useSettingsPresenter() {
     profileSheetRef.current?.dismiss();
   }, []);
 
+  const onOpenCustomProviderSheet = useCallback(() => {
+    triggerLightHaptic();
+    customProviderSheetRef.current?.present();
+  }, []);
+
+  const onCloseCustomProviderSheet = useCallback(() => {
+    customProviderSheetRef.current?.dismiss();
+  }, []);
+
+  const onRemoveCustomProvider = useCallback((providerId: string, label: string) => {
+    Alert.alert('Remove Provider', `Remove custom provider "${label}" and its local keys?`, [
+      { text: 'Cancel', style: 'cancel' },
+      {
+        text: 'Remove',
+        style: 'destructive',
+        onPress: async () => {
+          sessionKeyStore.clearKey(providerId);
+          await localKeyVaultService.deleteKey(providerId);
+          await providerRegistry.removeCustomProvider(providerId);
+        },
+      },
+    ]);
+  }, []);
+
   const onLogout = useCallback(() => {
     Alert.alert('Sign Out', 'Are you sure you want to sign out?', [
       { text: 'Cancel', style: 'cancel' },
@@ -157,14 +185,18 @@ export function useSettingsPresenter() {
     return { subtitle: 'Tap to configure', isConfigured: false, isAlert: false };
   }, [credentialsMap, getDeviceMeta, getSessionPreview, hasNeedsAttention, hasSessionKey]);
 
+  const providers = providerRegistry.listProviders();
+
   return {
     user,
     displayName,
     currentTheme,
+    providers,
     credentialsMap,
     getProviderKeySummary,
     connectorsMap,
     apiKeySheetRef,
+    customProviderSheetRef,
     connectorSheetRef,
     profileSheetRef,
     activeApiKeyProvider,
@@ -173,6 +205,9 @@ export function useSettingsPresenter() {
     onOpenApiKeySheet,
     onCloseApiKeySheet,
     onDismissApiKeySheet,
+    onOpenCustomProviderSheet,
+    onCloseCustomProviderSheet,
+    onRemoveCustomProvider,
     onOpenPostgresSheet,
     onOpenSlackSheet,
     onCloseConnectorSheet,

@@ -5,6 +5,7 @@ import { useEffect, useState, useCallback } from 'react';
 import type { CredentialProvider } from '../schemas/credentials.schemas';
 import { sessionKeyStore } from '../services/SessionKeyStore';
 import { localKeyVaultService, type LocalKeyMetadata } from '../services/LocalKeyVaultService';
+import { providerRegistry } from '../services/ProviderRegistry';
 
 export function useLocalCredentials() {
   const [, setTick] = useState(0);
@@ -14,10 +15,13 @@ export function useLocalCredentials() {
   }, []);
 
   useEffect(() => {
+    void providerRegistry.hydrate();
     void localKeyVaultService.hydrateMetadata();
+    const unsubRegistry = providerRegistry.subscribe(bump);
     const unsubSession = sessionKeyStore.subscribe(bump);
     const unsubLocal = localKeyVaultService.subscribe(bump);
     return () => {
+      unsubRegistry();
       unsubSession();
       unsubLocal();
     };

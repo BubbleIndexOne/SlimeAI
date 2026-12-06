@@ -6,7 +6,7 @@ import { QUERY_KEYS } from '../../../shared/constants/constants';
 import { DEFAULT_NEW_CHAT_TITLE } from '../../../shared/constants/models.constants';
 import { chatsApi } from '../api/chats.api';
 import { buildEmptyChatDetail } from '../utils/chatHelpers.utils';
-import { ChatSessionDetailSchema, type ChatMessage, type ChatSessionDetail } from '../schemas/chats.schemas';
+import { ChatSessionDetailSchema, type ChatMessage, type ChatSessionDetail, type ChatToolCall } from '../schemas/chats.schemas';
 
 export function useChatSession(chatId: string) {
   const { data, isLoading, isError, refetch } = useQuery({
@@ -55,7 +55,7 @@ export function useAddMessagesMutation(chatId: string) {
   const queryClient = useQueryClient();
 
   return useMutation({
-    mutationFn: (messages: Array<{ role: 'user' | 'assistant' | 'system'; content: string; error?: string | null; targetChatId?: string }>) => {
+    mutationFn: (messages: Array<{ role: 'user' | 'assistant' | 'system'; content: string; tool_calls?: ChatToolCall[]; error?: string | null; targetChatId?: string }>) => {
       const targetId = messages[0]?.targetChatId || chatId;
       const sanitized = messages.map(({ targetChatId: _ignored, ...rest }) => rest);
       return chatsApi.addMessages(targetId, { messages: sanitized });

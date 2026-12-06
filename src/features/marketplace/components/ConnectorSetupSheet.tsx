@@ -29,7 +29,7 @@ export function ConnectorSetupSheet({
   const items = installResult?.needs_connector_setup ?? [];
 
   return (
-    <AppBottomSheet sheetRef={sheetRef} snapPoints={[...SHEET_SNAP_POINTS.REPORT_AGENT]}>
+    <AppBottomSheet sheetRef={sheetRef} snapPoints={SHEET_SNAP_POINTS.REPORT_AGENT}>
       <BottomSheetView style={styles.content}>
         <View style={styles.iconRow}>
           <Ionicons name="link-outline" size={28} color={colors.WARNING} />

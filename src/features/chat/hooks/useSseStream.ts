@@ -7,6 +7,7 @@ import { StreamSessionController, type StreamFetchFn } from '../domain/StreamSes
 import { httpClient } from '../../../shared/api/HttpClient';
 import { API } from '../../../shared/constants/constants';
 import { ApiError } from '../../../shared/domain/ApiError';
+import type { ChatToolCall } from '../schemas/chats.schemas';
 import type { LlmProxyProvider } from '../utils/sseParser.utils';
 
 export interface StartStreamParams {
@@ -15,10 +16,11 @@ export interface StartStreamParams {
   directHeaders?: Record<string, string>;
   body: Record<string, unknown>;
   provider: LlmProxyProvider;
-  onFinish: (finalText: string) => Promise<void> | void;
+  attachedTools?: ReadonlyArray<{ tool_id: string; name: string }>;
+  onFinish: (finalText: string, toolCalls: ChatToolCall[]) => Promise<void> | void;
   onMissingKey: (provider: LlmProxyProvider) => void;
   onRejectedKey?: (provider: LlmProxyProvider, reason: string) => void;
-  onStreamError?: (error: Error, partialText: string) => void;
+  onStreamError?: (error: Error, partialText: string, toolCalls: ChatToolCall[]) => void;
 }
 
 export function useSseStream() {
@@ -29,6 +31,7 @@ export function useSseStream() {
 
   const [isStreaming, setIsStreaming] = useState(false);
   const [streamingText, setStreamingText] = useState('');
+  const [streamingToolCalls, setStreamingToolCalls] = useState<ChatToolCall[]>([]);
   const [streamError, setStreamError] = useState<string | null>(null);
 
   useEffect(() => {
@@ -49,6 +52,7 @@ export function useSseStream() {
     directHeaders,
     body,
     provider,
+    attachedTools,
     onFinish,
     onMissingKey,
     onRejectedKey,
@@ -56,6 +60,7 @@ export function useSseStream() {
   }: StartStreamParams) => {
     setIsStreaming(true);
     setStreamingText('');
+    setStreamingToolCalls([]);
     setStreamError(null);
 
     const isDirect = Boolean(directUrl);
@@ -71,14 +76,17 @@ export function useSseStream() {
       streamFetch,
       {
         onTextUpdate: (text) => setStreamingText(text),
-        onComplete: async (finalText) => {
+        onToolCallsUpdate: (calls) => setStreamingToolCalls(calls),
+        onComplete: async (finalText, finalTools) => {
           setIsStreaming(false);
           setStreamingText('');
-          await onFinish(finalText);
+          setStreamingToolCalls([]);
+          await onFinish(finalText, finalTools);
         },
-        onError: async (error, partialText) => {
+        onError: async (error, partialText, finalTools) => {
           setIsStreaming(false);
           setStreamingText('');
+          setStreamingToolCalls([]);
           if (error instanceof ApiError) {
             if (error.isNotFound() && !isDirect) {
               onMissingKey(provider);
@@ -90,19 +98,21 @@ export function useSseStream() {
             }
           }
           setStreamError(error.message);
-          onStreamError?.(error, partialText);
-          if (partialText.trim()) {
-            await onFinish(partialText);
+          onStreamError?.(error, partialText, finalTools);
+          if (partialText.trim() || finalTools.length > 0) {
+            await onFinish(partialText, finalTools);
           }
         },
       },
       directHeaders,
+      attachedTools,
     );
   }, []);
 
   return {
     isStreaming,
     streamingText,
+    streamingToolCalls,
     streamError,
     clearStreamError: useCallback(() => setStreamError(null), []),
     startStream,

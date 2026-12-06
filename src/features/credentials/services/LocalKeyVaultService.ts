@@ -4,8 +4,8 @@
 
 import * as SecureStore from 'expo-secure-store';
 import type { CredentialProvider } from '../schemas/credentials.schemas';
+import { providerRegistry } from './ProviderRegistry';
 import {
-  CREDENTIAL_PROVIDERS,
   MODAL_UX,
   STORAGE_SERVICES,
   type KeyStorageMode,
@@ -65,8 +65,10 @@ export class LocalKeyVaultService {
 
   public async hydrateMetadata(): Promise<void> {
     if (this.hydrated) return;
+    await providerRegistry.hydrate();
+    const providerIds = providerRegistry.getAllProviderIds();
     await Promise.all(
-      CREDENTIAL_PROVIDERS.map(async (provider) => {
+      providerIds.map(async (provider) => {
         try {
           const raw = await SecureStore.getItemAsync(metaStorageKey(provider), METADATA_OPTIONS);
           if (!raw) return;
@@ -165,7 +167,11 @@ export class LocalKeyVaultService {
   }
 
   public async clearAllLocalKeys(): Promise<void> {
-    await Promise.all(CREDENTIAL_PROVIDERS.map((p) => this.deleteKey(p)));
+    const ids = new Set<string>([
+      ...providerRegistry.getAllProviderIds(),
+      ...this.metadataCache.keys(),
+    ]);
+    await Promise.all(Array.from(ids).map((p) => this.deleteKey(p)));
   }
 }
 

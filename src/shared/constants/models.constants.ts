@@ -3,39 +3,21 @@
 // No Model Presets — agents carry model_provider, model_id, and model_params directly.
 
 import type { BlobbieConfig } from '../domain/types';
+import {
+  BUILTIN_PROVIDER_CONFIGS,
+  type ProviderModelOption,
+} from './providers.config';
 
-export type SupportedProvider = 'google' | 'openai' | 'anthropic' | 'deepseek';
+export type SupportedProvider = string;
+export type { ProviderModelOption };
 
-export interface ProviderModelOption {
-  id: string;
-  label: string;
-}
+export const PROVIDER_LABELS: Record<string, string> = Object.fromEntries(
+  BUILTIN_PROVIDER_CONFIGS.map((p) => [p.id, p.label]),
+);
 
-export const PROVIDER_LABELS: Record<SupportedProvider, string> = {
-  google: 'Google Gemini',
-  openai: 'OpenAI',
-  anthropic: 'Anthropic Claude',
-  deepseek: 'DeepSeek',
-} as const;
-
-export const SUPPORTED_MODELS_BY_PROVIDER: Record<SupportedProvider, readonly ProviderModelOption[]> = {
-  google: [
-    { id: 'gemini-2.5-flash', label: 'Gemini 2.5 Flash' },
-    { id: 'gemini-2.5-pro', label: 'Gemini 2.5 Pro' },
-  ],
-  openai: [
-    { id: 'gpt-4o', label: 'GPT-4o' },
-    { id: 'gpt-4o-mini', label: 'GPT-4o Mini' },
-  ],
-  anthropic: [
-    { id: 'claude-3-5-sonnet-latest', label: 'Claude 3.5 Sonnet' },
-    { id: 'claude-3-5-haiku-latest', label: 'Claude 3.5 Haiku' },
-  ],
-  deepseek: [
-    { id: 'deepseek-chat', label: 'DeepSeek Chat' },
-    { id: 'deepseek-reasoner', label: 'DeepSeek Reasoner' },
-  ],
-} as const;
+export const SUPPORTED_MODELS_BY_PROVIDER: Record<string, readonly ProviderModelOption[]> = Object.fromEntries(
+  BUILTIN_PROVIDER_CONFIGS.map((p) => [p.id, p.models]),
+);
 
 export const DEFAULT_AGENT_MODEL = {
   PROVIDER: 'google' as SupportedProvider,
@@ -61,11 +43,9 @@ export const DEFAULT_BLOBBIE_CONFIG: BlobbieConfig = {
   fy: -0.05,
 };
 
-export const KEY_FORMAT_HINTS = {
-  anthropic: 'sk-ant-...',
-  openai: 'sk-...',
-  google: 'AIza...',
-} as const;
+export const KEY_FORMAT_HINTS: Record<string, string> = Object.fromEntries(
+  BUILTIN_PROVIDER_CONFIGS.map((p) => [p.id, p.keyHint]),
+);
 
 export const TAB_BAR_CONFIG = {
   CHATS_TITLE: 'Chats',
@@ -85,4 +65,5 @@ export const SHEET_SNAP_POINTS = {
   PUBLISH_AGENT: ['72%'],
   REPORT_AGENT: ['55%'],
   CHAT_SESSIONS: ['60%', '85%'],
+  CUSTOM_PROVIDER: ['78%', '92%'],
 } as const;

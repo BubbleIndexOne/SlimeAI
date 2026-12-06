@@ -4,6 +4,7 @@
 import type { CredentialProvider, ModelCredentialItem } from '../schemas/credentials.schemas';
 import { sessionKeyStore } from './SessionKeyStore';
 import { localKeyVaultService } from './LocalKeyVaultService';
+import { providerRegistry } from './ProviderRegistry';
 
 export type ResolvedCredential =
   | { status: 'ready'; mode: 'session'; apiKey: string }
@@ -16,8 +17,11 @@ export class CredentialResolver {
     provider: CredentialProvider,
     vaultCredentials: ReadonlyArray<ModelCredentialItem>,
   ): boolean {
+    const config = providerRegistry.getProvider(provider);
+    if (config && !config.requiresKey) return true;
     if (sessionKeyStore.hasKey(provider)) return true;
     if (localKeyVaultService.getMetadata(provider) !== null) return true;
+    if (config && !config.supportsAccountVault) return false;
     return vaultCredentials.some((c) => c.provider === provider);
   }
 
@@ -25,6 +29,7 @@ export class CredentialResolver {
     provider: CredentialProvider,
     vaultCredentials: ReadonlyArray<ModelCredentialItem>,
   ): Promise<ResolvedCredential> {
+    const config = providerRegistry.getProvider(provider);
     const sessionKey = sessionKeyStore.getKey(provider);
     if (sessionKey) {
       return { status: 'ready', mode: 'session', apiKey: sessionKey };
@@ -42,7 +47,11 @@ export class CredentialResolver {
       }
     }
 
-    if (vaultCredentials.some((c) => c.provider === provider)) {
+    if (config && !config.requiresKey) {
+      return { status: 'ready', mode: 'session', apiKey: '' };
+    }
+
+    if ((!config || config.supportsAccountVault) && vaultCredentials.some((c) => c.provider === provider)) {
       return { status: 'ready', mode: 'vault' };
     }
 

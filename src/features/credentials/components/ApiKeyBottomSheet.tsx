@@ -10,7 +10,6 @@ import { useApiKeySheetPresenter } from '../presenters/useApiKeySheetPresenter';
 import { AppBottomSheet } from '../../../shared/components/AppBottomSheet';
 import { ErrorBanner } from '../../../shared/components/ErrorBanner';
 import { useTheme, useThemedStyles } from '../../../providers/ThemeProvider';
-import { KEY_STORAGE_MODES } from '../../../shared/constants/constants';
 import { SHEET_SNAP_POINTS } from '../../../shared/constants/models.constants';
 import { SPACING, RADII, type ThemePalette } from '../../../shared/constants/theme.constants';
 
@@ -59,7 +58,7 @@ export function ApiKeyBottomSheet({
 
         <Text style={styles.label}>Storage Location</Text>
         <View style={styles.modeGroup}>
-          {KEY_STORAGE_MODES.map((mode) => {
+          {p.availableModes.map((mode) => {
             const active = p.storageMode === mode;
             return (
               <TouchableOpacity

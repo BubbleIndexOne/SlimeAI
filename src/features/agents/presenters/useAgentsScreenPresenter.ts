@@ -66,7 +66,7 @@ export function useAgentsScreenPresenter() {
         name: `${agent.name} (Copy)`,
         description: agent.description,
         system_prompt: agent.system_prompt,
-        model_provider: agent.model_provider as 'google' | 'openai' | 'anthropic' | 'deepseek',
+        model_provider: agent.model_provider,
         model_id: agent.model_id,
         model_params: agent.model_params,
         avatar: agent.avatar,

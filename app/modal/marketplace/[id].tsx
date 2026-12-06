@@ -113,6 +113,7 @@ export default function MarketplaceDetailModalScreen(): React.JSX.Element {
         sheetRef={p.connectorConfigSheetRef}
         connectorType={p.activeConnectorType}
         onClose={p.onCloseConnectorConfigSheet}
+        onDismiss={p.onDismissConnectorConfigSheet}
       />
 
       <ReportAgentSheet

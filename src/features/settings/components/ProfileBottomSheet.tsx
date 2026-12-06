@@ -22,7 +22,7 @@ export function ProfileBottomSheet({ sheetRef, onClose }: ProfileBottomSheetProp
   const styles = useThemedStyles(createStyles);
 
   return (
-    <AppBottomSheet sheetRef={sheetRef} snapPoints={[...SHEET_SNAP_POINTS.PROFILE_EDIT]} onDismiss={onClose}>
+    <AppBottomSheet sheetRef={sheetRef} snapPoints={SHEET_SNAP_POINTS.PROFILE_EDIT}>
       <BottomSheetScrollView contentContainerStyle={styles.content}>
         <View style={styles.headerRow}>
           <View style={styles.avatarCircle}>
